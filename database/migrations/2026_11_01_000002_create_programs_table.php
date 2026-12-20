@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('programs', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama_program');
+            $table->enum('jenis_program', ['Reguler', 'Private', 'Private Online', 'Home Visit', 'Bimba']);
+            $table->unsignedBigInteger('tarif');
+            $table->enum('satuan_tarif', ['per_bulan', 'per_pertemuan'])->default('per_bulan');
+            $table->text('deskripsi')->nullable();
+            $table->boolean('status_aktif')->default(true);
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('programs');
+    }
+};

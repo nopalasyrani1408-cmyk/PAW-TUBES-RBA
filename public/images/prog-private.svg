@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 205" fill="none">
+  <rect width="400" height="205" rx="18" fill="#F1EFFD"/>
+  <circle cx="60" cy="42" r="58" fill="#CA9BEB" opacity="0.32"/>
+  <circle cx="348" cy="172" r="52" fill="#FFFFFF" opacity="0.6"/>
+  <rect x="82" y="36" width="236" height="134" rx="16" fill="#FFFFFF" stroke="#120138" stroke-width="2.5"/>
+  <circle cx="148" cy="94" r="28" fill="#5952C4" stroke="#120138" stroke-width="2.2"/>
+  <circle cx="148" cy="87" r="8.5" fill="#FFF"/>
+  <path d="M134 111 C134 101 162 101 162 111" fill="#FFF"/>
+  <circle cx="252" cy="94" r="28" fill="#FEC051" stroke="#120138" stroke-width="2.2"/>
+  <circle cx="252" cy="87" r="8.5" fill="#120138"/>
+  <path d="M238 111 C238 101 266 101 266 111" fill="#120138"/>
+  <path d="M184 94 H216" stroke="#120138" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <circle cx="200" cy="94" r="14" fill="#FF959D" stroke="#120138" stroke-width="2"/>
+  <text x="200" y="98" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="800" fill="#120138">1:1</text>
+  <rect x="132" y="138" width="136" height="14" rx="7" fill="#F1EFFD"/>
+</svg>

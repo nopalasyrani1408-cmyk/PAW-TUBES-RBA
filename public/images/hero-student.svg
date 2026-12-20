@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" fill="none">
+  <defs>
+    <linearGradient id="bgBlob" x1="80" y1="40" x2="480" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFEBFF"/>
+      <stop offset="55%" stop-color="#E6FAF2"/>
+      <stop offset="100%" stop-color="#FFF5DB"/>
+    </linearGradient>
+    <linearGradient id="hoodie" x1="200" y1="210" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C5CFC"/>
+      <stop offset="100%" stop-color="#5A3AE0"/>
+    </linearGradient>
+    <linearGradient id="laptop" x1="160" y1="290" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1E1B4B" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- Soft Organic Pastel Circle Backdrop -->
+  <circle cx="285" cy="235" r="195" fill="url(#bgBlob)"/>
+  <circle cx="285" cy="235" r="212" stroke="#D8CEFF" stroke-width="2" stroke-dasharray="8 8"/>
+
+  <!-- Playful Doodle Dots & Stars -->
+  <g fill="#F59E0B" opacity="0.85">
+    <circle cx="88" cy="110" r="5"/>
+    <circle cx="104" cy="96" r="3.5"/>
+    <circle cx="76" cy="92" r="3"/>
+    <circle cx="485" cy="330" r="5"/>
+    <circle cx="470" cy="348" r="3.5"/>
+  </g>
+  <path d="M462 95 L466 105 L476 109 L466 113 L462 123 L458 113 L448 109 L458 105 Z" fill="#7C5CFC" opacity="0.75"/>
+  <path d="M92 330 L95 338 L103 341 L95 344 L92 352 L89 344 L81 341 L89 338 Z" fill="#10B981" opacity="0.8"/>
+
+  <!-- Floating Study Elements Behind Character -->
+  <!-- Yellow Book Stack Left -->
+  <g filter="url(#softShadow)" transform="translate(65, 215) rotate(-8)">
+    <rect x="0" y="0" width="68" height="48" rx="10" fill="#FBBF24"/>
+    <rect x="8" y="8" width="52" height="8" rx="4" fill="#FEF3C7"/>
+    <rect x="8" y="22" width="38" height="6" rx="3" fill="#FEF3C7" opacity="0.8"/>
+    <rect x="8" y="33" width="46" height="6" rx="3" fill="#FEF3C7" opacity="0.65"/>
+  </g>
+
+  <!-- Floating Lightbulb Idea Top Right -->
+  <g filter="url(#softShadow)" transform="translate(412, 130) rotate(8)">
+    <rect x="0" y="0" width="58" height="58" rx="16" fill="#FFFFFF"/>
+    <circle cx="29" cy="25" r="11" fill="#FDE68A" stroke="#F59E0B" stroke-width="2.5"/>
+    <path d="M25 36 H33 M26 40 H32" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M29 10 V7 M42 15 L44 13 M16 15 L14 13" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Desk Surface -->
+  <rect x="95" y="375" width="375" height="18" rx="9" fill="#CBD5E1"/>
+  <rect x="125" y="393" width="315" height="8" rx="4" fill="#E2E8F0"/>
+
+  <!-- Cheerful Student Character -->
+  <!-- Torso / Violet Hoodie -->
+  <path d="M188 375 C188 292 222 252 285 252 C348 252 382 292 382 375 Z" fill="url(#hoodie)"/>
+  <!-- Hoodie Collar & Drawstrings -->
+  <path d="M248 256 Q285 282 322 256" fill="#4C1D95" opacity="0.45"/>
+  <path d="M266 266 V302 M304 266 V298" stroke="#EDE9FE" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="266" cy="304" r="3.5" fill="#FDE68A"/>
+  <circle cx="304" cy="300" r="3.5" fill="#FDE68A"/>
+
+  <!-- Neck -->
+  <rect x="270" y="222" width="30" height="36" rx="14" fill="#F3C19D"/>
+
+  <!-- Hair Back -->
+  <path d="M222 175 C222 118 250 92 288 92 C326 92 350 120 350 175 C350 208 338 225 322 228 L246 228 C232 225 222 208 222 175 Z" fill="#1E1B4B"/>
+
+  <!-- Head / Face -->
+  <rect x="240" y="122" width="90" height="108" rx="44" fill="#F8CBA6"/>
+  <!-- Soft Cheeks -->
+  <ellipse cx="256" cy="186" rx="8" ry="4.5" fill="#FDA4AF" opacity="0.55"/>
+  <ellipse cx="314" cy="186" rx="8" ry="4.5" fill="#FDA4AF" opacity="0.55"/>
+
+  <!-- Hair Front / Fringe -->
+  <path d="M236 160 C238 118 264 104 292 106 C322 108 336 126 336 158 C320 144 300 138 276 140 C258 142 246 150 236 160 Z" fill="#1E1B4B"/>
+
+  <!-- Cute Glasses -->
+  <g stroke="#312E81" stroke-width="3" fill="rgba(255,255,255,0.28)">
+    <rect x="250" y="160" width="28" height="22" rx="9"/>
+    <rect x="292" y="160" width="28" height="22" rx="9"/>
+    <line x1="278" y1="170" x2="292" y2="170"/>
+  </g>
+  <!-- Happy Eyes -->
+  <circle cx="264" cy="171" r="3.5" fill="#1E1B4B"/>
+  <circle cx="306" cy="171" r="3.5" fill="#1E1B4B"/>
+  <!-- Big Friendly Smile -->
+  <path d="M273 196 Q285 208 297 196" stroke="#9A3412" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+
+  <!-- Headphones -->
+  <path d="M234 166 C234 108 258 84 285 84 C312 84 336 108 336 166" stroke="#10B981" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <rect x="225" y="152" width="16" height="34" rx="8" fill="#059669"/>
+  <rect x="329" y="152" width="16" height="34" rx="8" fill="#059669"/>
+
+  <!-- Left Arm Holding Pencil / Waving -->
+  <path d="M204 305 Q176 325 190 365" stroke="#6C4CF1" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="192" cy="368" r="13" fill="#F8CBA6"/>
+
+  <!-- Laptop on Desk -->
+  <g filter="url(#softShadow)">
+    <path d="M198 302 C198 295 204 290 211 290 H359 C366 290 372 295 372 302 L380 375 H190 Z" fill="url(#laptop)"/>
+    <rect x="208" y="300" width="154" height="65" rx="6" fill="#0F172A"/>
+    <!-- Brand Mark on Laptop Lid -->
+    <circle cx="285" cy="332" r="13" fill="#7C5CFC" opacity="0.9"/>
+    <path d="M281 327 L292 332 L281 337 Z" fill="#FFFFFF"/>
+    <rect x="176" y="370" width="218" height="8" rx="4" fill="#64748B"/>
+  </g>
+
+  <!-- Coffee / Study Mug Right -->
+  <g transform="translate(396, 336)">
+    <rect x="0" y="0" width="32" height="39" rx="7" fill="#FB7185"/>
+    <path d="M32 9 C42 9 42 27 32 27" stroke="#FB7185" stroke-width="4.5" fill="none"/>
+    <path d="M10 -8 Q13 -16 10 -22 M20 -6 Q23 -14 20 -20" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

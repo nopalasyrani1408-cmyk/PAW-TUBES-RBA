@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk · Rumah Belajar Anakku (RBA)</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-rba.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=9">
+</head>
+<body>
+<div class="login-shell">
+    <div class="login-left">
+        <div class="login-left-top">
+            <a href="{{ route('beranda') }}">
+                <img src="{{ asset('images/logo-rba.png') }}" alt="Logo Rumah Belajar Anakku" style="height: 52px; width: auto;">
+            </a>
+            <a href="{{ route('beranda') }}" class="btn btn-outline btn-sm">&larr; Kembali ke Beranda</a>
+        </div>
+
+        <div style="text-align: center; margin: 24px 0;">
+            <img src="{{ asset('images/login-illustration.svg') }}" alt="Ilustrasi siswa belajar bersama" style="width: 100%; max-width: 380px; margin: 0 auto 24px;">
+            <h1 style="font-size: 30px; font-weight: 800; color: var(--rba-text-heading); letter-spacing: -0.02em; margin-bottom: 10px;">
+                Selamat Datang Kembali
+            </h1>
+            <p style="font-size: 14.5px; color: var(--rba-text-secondary); max-width: 420px; margin: 0 auto;">
+                Silakan masuk untuk memantau jadwal kelas, tagihan SPP, penempatan siswa, dan verifikasi pembayaran.
+            </p>
+        </div>
+
+        <div style="font-size: 12.5px; color: var(--rba-text-muted); text-align: center;">
+            Belajar bersama, tumbuh lebih percaya diri &middot; Sawangan Permai, Depok
+        </div>
+    </div>
+
+    <div class="login-right">
+        <div class="login-card">
+            <div style="margin-bottom: 22px;">
+                <h2 style="font-size: 26px; font-weight: 800; color: var(--rba-text-heading); margin-bottom: 4px;">Masuk ke akunmu</h2>
+                <p style="font-size: 14px; color: var(--rba-text-muted);">Pilih peran atau masukkan email dan password terdaftar.</p>
+            </div>
+
+            @if($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span>{{ $errors->first() }}</span>
+                </div>
+            @endif
+
+            @php
+                $selectedRole = old('role', 'wali');
+            @endphp
+
+            <div style="margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--rba-text-primary);">Masuk sebagai</div>
+            <div class="role-tabs" role="tablist" aria-label="Masuk sebagai">
+                <button type="button" role="tab" aria-selected="{{ $selectedRole === 'wali' ? 'true' : 'false' }}" class="role-tab {{ $selectedRole === 'wali' ? 'active' : '' }}" onclick="selectRole('wali', 'wali1@rba.com', this)">Wali Murid</button>
+                <button type="button" role="tab" aria-selected="{{ $selectedRole === 'pemilik' ? 'true' : 'false' }}" class="role-tab {{ $selectedRole === 'pemilik' ? 'active' : '' }}" onclick="selectRole('pemilik', 'pemilik@rba.com', this)">Pemilik</button>
+            </div>
+
+            <form method="POST" action="{{ route('login.post') }}">
+                @csrf
+                <input type="hidden" id="roleInput" name="role" value="{{ $selectedRole }}">
+
+                <div class="form-group">
+                    <label for="emailInput">Email</label>
+                    <input type="email" id="emailInput" name="email" value="{{ old('email') }}" placeholder="contoh: wali1@rba.com" autocomplete="email" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="passInput">Password</label>
+                    <div style="position: relative;">
+                        <input type="password" id="passInput" name="password" placeholder="Masukkan password" autocomplete="current-password" required style="padding-right: 78px;">
+                        <button type="button" onclick="togglePass()" id="toggleBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Lihat</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-amber btn-lg btn-block" style="margin-top: 6px;">Masuk</button>
+            </form>
+
+            <div style="margin-top: 20px; padding: 12px 14px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
+                Klik tab peran di atas untuk isi cepat &middot; Password demo: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectRole(role, email, tabBtn) {
+    document.querySelectorAll('.role-tab').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+    });
+    if (tabBtn) {
+        tabBtn.classList.add('active');
+        tabBtn.setAttribute('aria-selected', 'true');
+    }
+    document.getElementById('roleInput').value = role;
+    document.getElementById('emailInput').value = email;
+    document.getElementById('passInput').value = 'password123';
+}
+
+function togglePass() {
+    const input = document.getElementById('passInput');
+    const btn = document.getElementById('toggleBtn');
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? 'Lihat' : 'Tutup';
+}
+</script>
+</body>
+</html>
