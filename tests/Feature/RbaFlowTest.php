@@ -289,4 +289,72 @@ class RbaFlowTest extends TestCase
         $this->assertSame('lunas', $unpaidBilling->status);
         $this->assertSame('Pembayaran telah diverifikasi dan diterima oleh pemilik.', $unpaidBilling->catatan);
     }
+
+    public function test_wali_registration_page_renders_and_login_shows_register_link(): void
+    {
+        $login = $this->get(route('login'));
+        $login->assertOk();
+        $login->assertSee('Belum punya akun Wali Murid?');
+        $login->assertSee(route('register'));
+
+        $register = $this->get(route('register'));
+        $register->assertOk();
+        $register->assertSee('Khusus Wali Murid');
+        $register->assertSee('Daftar sebagai Wali Murid');
+    }
+
+    public function test_wali_can_register_and_cannot_escalate_role_to_pemilik(): void
+    {
+        $response = $this->post(route('register.post'), [
+            'name'                  => '  Ibu Siti Aminah  ',
+            'email'                 => '  IBU.SITI@EMAIL.COM  ',
+            'no_hp'                 => '081234567891',
+            'password'              => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'role'                  => 'pemilik',
+        ]);
+
+        $response->assertRedirect(route('wali.dashboard'));
+        $this->assertAuthenticated();
+
+        $user = User::where('email', 'ibu.siti@email.com')->firstOrFail();
+        $this->assertSame('Ibu Siti Aminah', $user->name);
+        $this->assertSame('wali', $user->role);
+
+        $this->get(route('register'))->assertRedirect(route('wali.dashboard'));
+
+        $this->post(route('logout'))->assertRedirect(route('beranda'));
+        $this->post(route('login.post'), [
+            'email'    => 'ibu.siti@email.com',
+            'password' => 'rahasia123',
+            'role'     => 'wali',
+        ])->assertRedirect(route('wali.dashboard'));
+    }
+
+    public function test_wali_registration_validates_duplicate_email_and_password_confirmation(): void
+    {
+        $dup = $this->from(route('register'))->post(route('register.post'), [
+            'name'                  => 'Duplikat',
+            'email'                 => 'wali1@rba.com',
+            'no_hp'                 => '081200001111',
+            'password'              => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ]);
+
+        $dup->assertRedirect(route('register'));
+        $dup->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $mismatch = $this->from(route('register'))->post(route('register.post'), [
+            'name'                  => 'Salah Konfirmasi',
+            'email'                 => 'baru@rba.com',
+            'no_hp'                 => '081200002222',
+            'password'              => 'rahasia123',
+            'password_confirmation' => 'berbeda123',
+        ]);
+
+        $mismatch->assertRedirect(route('register'));
+        $mismatch->assertSessionHasErrors('password');
+        $this->assertGuest();
+    }
 }

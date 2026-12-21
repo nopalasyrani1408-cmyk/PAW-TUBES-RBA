@@ -1506,6 +1506,23 @@ details.add-panel[open] summary {
     font-weight: 700;
 }
 
+.auth-switch-prompt {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--rba-text-secondary);
+}
+
+.auth-switch-prompt a {
+    color: var(--rba-brand-primary);
+    font-weight: 700;
+}
+
+.auth-switch-prompt a:hover {
+    color: var(--rba-brand-primary-hover);
+    text-decoration: underline;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1080px) {
     .grid-4, .team-grid { grid-template-columns: repeat(2, 1fr); }

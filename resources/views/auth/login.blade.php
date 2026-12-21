@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=10">
 </head>
 <body>
 <div class="login-shell">
@@ -65,7 +65,7 @@
 
                 <div class="form-group">
                     <label for="emailInput">Email</label>
-                    <input type="email" id="emailInput" name="email" value="{{ old('email') }}" placeholder="contoh: wali1@rba.com" autocomplete="email" required autofocus>
+                    <input type="email" id="emailInput" name="email" value="{{ old('email') }}" placeholder="{{ $selectedRole === 'pemilik' ? 'contoh: pemilik@rba.com' : 'contoh: wali1@rba.com' }}" autocomplete="email" required autofocus>
                 </div>
 
                 <div class="form-group">
@@ -79,7 +79,11 @@
                 <button type="submit" class="btn btn-amber btn-lg btn-block" style="margin-top: 6px;">Masuk</button>
             </form>
 
-            <div style="margin-top: 20px; padding: 12px 14px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
+            <div id="waliRegisterPrompt" class="auth-switch-prompt" style="display: {{ $selectedRole === 'wali' ? 'block' : 'none' }};">
+                Belum punya akun Wali Murid? <a href="{{ route('register') }}">Daftar sekarang</a>
+            </div>
+
+            <div style="margin-top: 16px; padding: 12px 14px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
                 Klik tab peran di atas untuk isi cepat &middot; Password demo: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
             </div>
         </div>
@@ -97,8 +101,15 @@ function selectRole(role, email, tabBtn) {
         tabBtn.setAttribute('aria-selected', 'true');
     }
     document.getElementById('roleInput').value = role;
-    document.getElementById('emailInput').value = email;
+    const emailInput = document.getElementById('emailInput');
+    emailInput.placeholder = role === 'pemilik' ? 'contoh: pemilik@rba.com' : 'contoh: wali1@rba.com';
+    emailInput.value = email;
     document.getElementById('passInput').value = 'password123';
+
+    const registerPrompt = document.getElementById('waliRegisterPrompt');
+    if (registerPrompt) {
+        registerPrompt.style.display = role === 'wali' ? 'block' : 'none';
+    }
 }
 
 function togglePass() {
