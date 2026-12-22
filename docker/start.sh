@@ -13,10 +13,11 @@ php artisan view:cache
 
 php artisan migrate --force
 
-# Optional one-time seed when RUN_SEED=true and users table is still empty.
+# Seed once when RUN_SEED=true and the users table is empty.
 if [ "$RUN_SEED" = "true" ]; then
-    USER_COUNT=$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::count();" 2>/dev/null || echo "1")
-    if [ "$USER_COUNT" = "0" ]; then
+    USER_COUNT=$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::count();")
+    echo "INFO  RUN_SEED=true, current users count: ${USER_COUNT}"
+    if [ "${USER_COUNT}" = "0" ]; then
         php artisan db:seed --force
     fi
 fi
