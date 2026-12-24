@@ -4,87 +4,88 @@ namespace App\Http\Controllers\Pemilik;
 
 use App\Http\Controllers\Controller;
 use App\Models\Billing;
+use App\Models\Expense;
+use App\Services\FinancialReportService;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
-    private function getFilteredData(Request $request)
-    {
-        $query = Billing::with(['student', 'program']);
-
-        if ($request->filled('tanggal_mulai')) {
-            $query->whereDate('tanggal_terbit', '>=', $request->tanggal_mulai);
-        }
-
-        if ($request->filled('tanggal_selesai')) {
-            $query->whereDate('tanggal_terbit', '<=', $request->tanggal_selesai);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        return $query->latest('tanggal_terbit')->get();
-    }
+    public function __construct(
+        private FinancialReportService $reportService
+    ) {}
 
     public function index(Request $request)
     {
-        $billings = $this->getFilteredData($request);
+        $report = $this->reportService->build(
+            $request->query('tanggal_mulai'),
+            $request->query('tanggal_selesai')
+        );
 
-        $totalSemua      = $billings->where('status', '!=', 'batal')->sum('total_bayar');
-        $totalLunas      = $billings->where('status', 'lunas')->sum('total_bayar');
-        $totalBelumLunas = $billings->whereIn('status', ['belum_lunas', 'menunggu_verifikasi', 'menunggak', 'ditolak'])->sum('total_bayar');
+        $paidBillingsForRefund = Billing::with('student')
+            ->where('status', 'lunas')
+            ->whereNull('cancelled_at')
+            ->latest('tanggal_bayar')
+            ->take(30)
+            ->get();
+
+        $categories = Expense::CATEGORIES;
+        $monthlyTrend = $this->reportService->monthlyTrend(6);
+        $tutorHonorSummary = $this->reportService->tutorHonorSummary(
+            $report['tanggal_mulai'],
+            $report['tanggal_selesai']
+        );
 
         return view('pemilik.reports.index', compact(
-            'billings',
-            'totalSemua',
-            'totalLunas',
-            'totalBelumLunas'
+            'report',
+            'paidBillingsForRefund',
+            'categories',
+            'monthlyTrend',
+            'tutorHonorSummary'
         ));
     }
 
     public function exportCsv(Request $request)
     {
-        $billings = $this->getFilteredData($request);
-        $fileName = 'Laporan_SPP_RBA_' . now()->format('Ymd_His') . '.csv';
+        $report = $this->reportService->build(
+            $request->query('tanggal_mulai'),
+            $request->query('tanggal_selesai')
+        );
 
-        return response()->streamDownload(function () use ($billings) {
+        $fileName = 'Laporan_Kas_RBA_' . $report['tanggal_mulai'] . '_sd_' . $report['tanggal_selesai'] . '.csv';
+
+        return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
             fputcsv($handle, [
-                'Kode Tagihan',
-                'NIS',
-                'Nama Siswa',
-                'Jenjang',
-                'Program Belajar',
-                'Periode Bulan',
-                'Tanggal Terbit',
-                'Tarif Program',
-                'Biaya Modul',
-                'Diskon',
-                'Total Bayar',
-                'Status Pembayaran',
-                'Tanggal Bayar'
+                'Tanggal',
+                'Referensi',
+                'Jenis',
+                'Kategori',
+                'Program / Tentor',
+                'Nominal (Rp)',
+                'Catatan',
             ]);
 
-            foreach ($billings as $item) {
+            foreach ($report['ledger_rows'] as $row) {
                 fputcsv($handle, [
-                    $item->kode_tagihan,
-                    $item->student->nis ?? '-',
-                    $item->student->nama_siswa ?? '-',
-                    $item->student->jenjang ?? '-',
-                    $item->program->nama_program ?? '-',
-                    $item->periode_bulan,
-                    $item->tanggal_terbit?->format('Y-m-d') ?? '-',
-                    $item->harga_program,
-                    $item->biaya_modul,
-                    $item->diskon,
-                    $item->total_bayar,
-                    strtoupper(str_replace('_', ' ', $item->status)),
-                    $item->tanggal_bayar?->format('Y-m-d') ?? '-',
+                    $row['tanggal'],
+                    $row['referensi'],
+                    $row['jenis'],
+                    $row['kategori'],
+                    $row['program'],
+                    $row['nominal'],
+                    $row['catatan'],
                 ]);
             }
+
+            fputcsv($handle, []);
+            fputcsv($handle, ['RINGKASAN BASIS KAS (WIB)', $report['tanggal_mulai'] . ' s.d. ' . $report['tanggal_selesai']]);
+            fputcsv($handle, ['Pemasukan Bruto (Lunas)', '', '', '', '', $report['pemasukan_bruto'], '']);
+            fputcsv($handle, ['Pengembalian / Koreksi Dana', '', '', '', '', -1 * $report['total_koreksi'], '']);
+            fputcsv($handle, ['Total Pengeluaran', '', '', '', '', -1 * $report['total_pengeluaran'], '']);
+            fputcsv($handle, [$report['label_hasil'], '', '', '', '', $report['laba_bersih'], '']);
+            fputcsv($handle, ['Informasi Terpisah: Tagihan Aktif Belum Lunas', '', '', '', '', $report['total_belum_lunas'], $report['count_belum_lunas'] . ' tagihan (tidak dihitung di laba kas)']);
 
             fclose($handle);
         }, $fileName, [
@@ -94,15 +95,17 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $billings   = $this->getFilteredData($request);
-        $totalLunas = $billings->where('status', 'lunas')->sum('total_bayar');
+        $report = $this->reportService->build(
+            $request->query('tanggal_mulai'),
+            $request->query('tanggal_selesai')
+        );
 
         if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
-            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pemilik.reports.pdf', compact('billings', 'totalLunas'))
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pemilik.reports.pdf', compact('report'))
                 ->setPaper('a4', 'landscape');
-            return $pdf->download('Laporan_SPP_RBA_' . now()->format('Ymd_His') . '.pdf');
+            return $pdf->download('Laporan_Kas_RBA_' . now()->format('Ymd_His') . '.pdf');
         }
 
-        return view('pemilik.reports.pdf', compact('billings', 'totalLunas'));
+        return view('pemilik.reports.pdf', compact('report'));
     }
 }

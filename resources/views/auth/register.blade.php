@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Akun Wali Murid · Rumah Belajar Anakku (RBA)</title>
+    <title>Daftar Akun Keluarga · Rumah Belajar Anakku (RBA)</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo-rba.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=10">
+    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=12">
 </head>
 <body>
 <div class="login-shell">
@@ -17,31 +17,38 @@
             <a href="{{ route('beranda') }}">
                 <img src="{{ asset('images/logo-rba.png') }}" alt="Logo Rumah Belajar Anakku" width="80" height="52" style="height: 52px; width: auto;">
             </a>
-            <a href="{{ route('beranda') }}" class="btn btn-outline btn-sm">&larr; Kembali ke Beranda</a>
+            <a href="{{ route('beranda') }}" class="btn btn-outline btn-sm">Kembali ke Beranda</a>
         </div>
 
         <div style="text-align: center; margin: 24px 0;">
-            <img src="{{ asset('images/login-illustration.svg') }}" alt="Ilustrasi siswa belajar bersama" width="380" height="280" style="width: 100%; max-width: 380px; height: auto; margin: 0 auto 24px;">
+            <img src="{{ asset('images/login-illustration.svg') }}" alt="Ilustrasi siswa belajar bersama" width="360" height="270" style="width: 100%; max-width: 360px; height: auto; margin: 0 auto 24px;">
             <h1 style="font-size: 30px; font-weight: 800; color: var(--rba-text-heading); letter-spacing: -0.02em; margin-bottom: 10px;">
-                Bergabung Bersama RBA
+                Buat Akun Keluarga RBA
             </h1>
             <p style="font-size: 14.5px; color: var(--rba-text-secondary); max-width: 420px; margin: 0 auto;">
-                Buat akun Wali Murid untuk memantau jadwal kelas anak, mendaftar program belajar, dan mengelola tagihan SPP secara transparan.
+                Satu akun keluarga dapat menampung lebih dari satu anak. Akun baru dari halaman ini otomatis terdaftar sebagai akun Keluarga (Wali Murid).
             </p>
         </div>
 
         <div style="font-size: 12.5px; color: var(--rba-text-muted); text-align: center;">
-            Belajar bersama, tumbuh lebih percaya diri &middot; Sawangan Permai, Depok
+            Rumah Belajar Anakku &middot; Sawangan Permai, Depok
         </div>
     </div>
 
     <div class="login-right">
         <div class="login-card">
-            <div style="margin-bottom: 20px;">
+            <div style="margin-bottom: 18px;">
                 <span class="badge badge-info" style="margin-bottom: 10px;">Khusus Wali Murid</span>
-                <h2 style="font-size: 26px; font-weight: 800; color: var(--rba-text-heading); margin-bottom: 4px;">Daftar akun baru</h2>
-                <p style="font-size: 14px; color: var(--rba-text-muted);">Lengkapi data orang tua / wali untuk mengakses Portal Wali Murid.</p>
+                <h2 style="font-size: 26px; font-weight: 800; color: var(--rba-text-heading); margin-bottom: 4px;">Daftar Akun Baru</h2>
+                <p style="font-size: 14px; color: var(--rba-text-muted);">Lengkapi data kontak wali untuk menerima tautan aktivasi dan notifikasi email.</p>
             </div>
+
+            @if(!empty($selectedProgram))
+                <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 12.5px; color: var(--rba-text-heading);">
+                    <strong>Program tersimpan: {{ $selectedProgram->nama_program }}</strong><br>
+                    <span style="color: var(--rba-text-secondary);">Setelah daftar dan aktivasi email, Anda langsung diarahkan mengisi data anak dan memilih jadwal kelas.</span>
+                </div>
+            @endif
 
             @if($errors->any())
                 <div class="alert alert-danger" role="alert">
@@ -58,45 +65,80 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('register.post') }}">
+            <form method="POST" action="{{ route('register.post') }}" id="registerForm">
                 @csrf
                 <div class="form-group">
-                    <label for="nameInput">Nama Lengkap *</label>
+                    <label for="nameInput">Nama Lengkap Wali *</label>
                     <input type="text" id="nameInput" name="name" value="{{ old('name') }}" placeholder="Contoh: Ibu Siti Aminah" autocomplete="name" required autofocus>
+                    @error('name')<div class="helper-text error">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="form-group">
-                    <label for="emailInput">Email *</label>
+                    <label for="emailInput">Email Aktif *</label>
                     <input type="email" id="emailInput" name="email" value="{{ old('email') }}" placeholder="contoh: ibu.siti@email.com" autocomplete="email" required>
+                    <div class="helper-text info">Tautan aktivasi sekali pakai dan semua notifikasi dikirim ke email ini.</div>
+                    @error('email')<div class="helper-text error">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="form-group">
-                    <label for="phoneInput">No. HP / WhatsApp *</label>
+                    <label for="phoneInput">Nomor WhatsApp *</label>
                     <input type="tel" id="phoneInput" name="no_hp" value="{{ old('no_hp') }}" placeholder="0812xxxxxxxx" autocomplete="tel" maxlength="20" required>
+                    @error('no_hp')<div class="helper-text error">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="form-group">
-                    <label for="passInput">Password *</label>
+                    <label for="passInput">Kata Sandi *</label>
                     <div style="position: relative;">
-                        <input type="password" id="passInput" name="password" placeholder="Minimal 6 karakter" autocomplete="new-password" minlength="6" required style="padding-right: 78px;">
-                        <button type="button" onclick="togglePassword('passInput', 'togglePassBtn')" id="togglePassBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Lihat</button>
+                        <input type="password" id="passInput" name="password" placeholder="Masukkan kata sandi" autocomplete="new-password" minlength="8" required style="padding-right: 78px;" oninput="checkPasswordMatch()">
+                        <button type="button" onclick="togglePassword('passInput', 'togglePassBtn')" id="togglePassBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">Lihat</button>
                     </div>
+                    <div class="helper-text info" id="passwordLengthHint">Minimal 8 karakter</div>
+                    @error('password')<div class="helper-text error">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="form-group">
-                    <label for="passConfirmInput">Konfirmasi Password *</label>
+                    <label for="passConfirmInput">Konfirmasi Kata Sandi *</label>
                     <div style="position: relative;">
-                        <input type="password" id="passConfirmInput" name="password_confirmation" placeholder="Ulangi password" autocomplete="new-password" minlength="6" required style="padding-right: 78px;">
-                        <button type="button" onclick="togglePassword('passConfirmInput', 'toggleConfirmBtn')" id="toggleConfirmBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Lihat</button>
+                        <input type="password" id="passConfirmInput" name="password_confirmation" placeholder="Ulangi kata sandi" autocomplete="new-password" minlength="8" required style="padding-right: 78px;" oninput="checkPasswordMatch()">
+                        <button type="button" onclick="togglePassword('passConfirmInput', 'toggleConfirmBtn')" id="toggleConfirmBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">Lihat</button>
                     </div>
+                    <div class="helper-text error" id="passwordMismatchHint" style="display: none;">Kata sandi belum sama</div>
                 </div>
 
-                <button type="submit" class="btn btn-amber btn-lg btn-block" style="margin-top: 6px;">Daftar sebagai Wali Murid</button>
+                <div class="form-group">
+                    <label for="refInput">Kode Referral Teman (Opsional)</label>
+                    <input type="text" id="refInput" name="referral_code" value="{{ old('referral_code', request('ref')) }}" placeholder="Contoh: RBA-RATNA1" maxlength="24" style="text-transform: uppercase;">
+                    <div class="helper-text">Dapatkan saldo potongan Rp 25.000 jika mendaftar dengan kode referral wali aktif.</div>
+                </div>
+
+                <label class="checkbox-row" for="acceptTerms">
+                    <input type="checkbox" id="acceptTerms" name="accept_terms" value="1" {{ old('accept_terms') ? 'checked' : '' }} required>
+                    <span>
+                        Saya menyetujui
+                        <button type="button" onclick="openTerms()" style="background: none; border: none; color: var(--rba-brand-primary); font-weight: 700; padding: 0; text-decoration: underline;">Ketentuan Layanan RBA (v2.0)</button>
+                        dan kebijakan privasi.
+                    </span>
+                </label>
+
+                <button type="submit" class="btn btn-amber btn-lg btn-block">Daftar sebagai Wali Murid</button>
             </form>
 
             <div class="auth-switch-prompt">
                 Sudah punya akun? <a href="{{ route('login') }}">Masuk di sini</a>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsTitle" onclick="if (event.target === this) closeTerms()">
+    <div class="modal-card wide">
+        <div class="modal-header">
+            <h3 id="termsTitle" style="font-size: 19px; font-weight: 700; color: var(--rba-text-heading);">Ketentuan Layanan RBA (v2.0)</h3>
+            <button type="button" class="modal-close" onclick="closeTerms()" aria-label="Tutup ketentuan">&times;</button>
+        </div>
+        <div style="font-size: 13.5px; line-height: 1.7; color: var(--rba-text-primary); white-space: pre-line; background: var(--rba-bg-subtle); padding: 16px; border-radius: 12px; border: 1px solid var(--rba-border-default);">{{ $termsText }}</div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="closeTerms()">Kembali ke Formulir</button>
         </div>
     </div>
 </div>
@@ -109,6 +151,25 @@ function togglePassword(inputId, btnId) {
     input.type = showing ? 'password' : 'text';
     btn.textContent = showing ? 'Lihat' : 'Tutup';
 }
+
+function checkPasswordMatch() {
+    const p1 = document.getElementById('passInput').value;
+    const p2 = document.getElementById('passConfirmInput').value;
+    const hint = document.getElementById('passwordMismatchHint');
+    hint.style.display = (p2.length > 0 && p1 !== p2) ? 'block' : 'none';
+}
+
+function openTerms() {
+    document.getElementById('termsModal').classList.add('open');
+}
+
+function closeTerms() {
+    document.getElementById('termsModal').classList.remove('open');
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeTerms();
+});
 </script>
 </body>
 </html>

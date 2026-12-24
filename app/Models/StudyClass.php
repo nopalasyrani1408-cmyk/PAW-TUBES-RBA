@@ -14,11 +14,19 @@ class StudyClass extends Model
     protected $fillable = [
         'program_id',
         'nama_kelas',
+        'jenjang',
+        'periode_bulan',
+        'moda',
+        'ruang',
         'nama_tentor',
         'jadwal_sesi',
+        'jam_mulai',
+        'jam_selesai',
         'hari',
         'kuota_maks',
         'sisa_kuota',
+        'status_terbit',
+        'tautan_kelas',
     ];
 
     public function program(): BelongsTo
@@ -29,5 +37,56 @@ class StudyClass extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function initialEnrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class, 'initial_study_class_id');
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ClassSession::class)->orderBy('tanggal')->orderBy('jam_mulai');
+    }
+
+    public function materials(): HasMany
+    {
+        return $this->hasMany(ClassMaterial::class)->latest();
+    }
+
+    public function waitlists(): HasMany
+    {
+        return $this->hasMany(ClassWaitlist::class)->latest();
+    }
+
+    public function occupiedSeatsCount(): int
+    {
+        $activeIds = $this->enrollments()
+            ->where('status', 'aktif')
+            ->pluck('student_id');
+
+        $reservedIds = $this->enrollments()
+            ->where('status', 'disetujui')
+            ->where(function ($q) {
+                $q->whereNull('reserved_until')
+                  ->orWhere('reserved_until', '>=', now())
+                  ->orWhereHas('billings', function ($bq) {
+                      $bq->whereNull('cancelled_at')
+                         ->whereIn('payment_process_status', ['bukti_sedang_diperiksa', 'menunggu_pembayaran', 'perlu_pemeriksaan_selisih']);
+                  });
+            })
+            ->pluck('student_id');
+
+        return $activeIds->merge($reservedIds)->unique()->count();
+    }
+
+    public function availableSeatsCount(): int
+    {
+        return max(0, (int) $this->kuota_maks - $this->occupiedSeatsCount());
+    }
+
+    public function syncRemainingQuota(): void
+    {
+        $this->update(['sisa_kuota' => $this->availableSeatsCount()]);
     }
 }

@@ -1,0 +1,265 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Announcement;
+use App\Models\Billing;
+use App\Models\Certificate;
+use App\Models\ClassMaterial;
+use App\Models\ClassSession;
+use App\Models\ClassWaitlist;
+use App\Models\Enrollment;
+use App\Models\Expense;
+use App\Models\Program;
+use App\Models\ProgressReport;
+use App\Models\PromoCode;
+use App\Models\Student;
+use App\Models\StudyClass;
+use App\Models\Testimonial;
+use App\Models\TrialRequest;
+use App\Models\Tutor;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class RbaV3FeaturesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_wali_can_edit_delete_clean_child_and_cannot_delete_child_with_billings(): void
+    {
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $alya = Student::where('nama_siswa', 'Alya Zahra Putri')->firstOrFail();
+
+        // Child with existing billing cannot be deleted permanently.
+        $this->actingAs($wali1)->delete(route('wali.profil.child.destroy', $alya))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('students', ['id' => $alya->id]);
+
+        // Create a clean child (no billing, no enrollment), edit it, then delete it.
+        $clean = Student::create([
+            'user_id' => $wali1->id,
+            'nis' => 'RBA-TEST-901',
+            'nama_siswa' => 'Anak Salah Ketik',
+            'tanggal_lahir' => '2017-01-01',
+            'jenjang' => 'SD',
+            'nama_ortu' => $wali1->name,
+            'no_wa_ortu' => $wali1->no_hp ?: '081234567890',
+            'tanggal_gajian_ortu' => '1',
+            'status_aktif' => true,
+        ]);
+
+        $this->actingAs($wali1)->put(route('wali.profil.child.update', $clean), [
+            'nama_siswa' => 'Anak Sudah Benar',
+            'tanggal_lahir' => '2017-01-01',
+            'jenjang' => 'SD',
+            'tanggal_gajian_ortu' => '5',
+        ])->assertSessionHas('success');
+        $this->assertSame('Anak Sudah Benar', $clean->fresh()->nama_siswa);
+
+        $this->actingAs($wali1)->delete(route('wali.profil.child.destroy', $clean))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('students', ['id' => $clean->id]);
+    }
+
+    public function test_trial_request_waitlist_and_public_receipt_verification(): void
+    {
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $zidan = Student::where('nama_siswa', 'Zidan Al-Fatih')->firstOrFail();
+        $fullClass = StudyClass::where('nama_kelas', 'Privat Intensif Sore (1-on-1)')->firstOrFail();
+        $progReg = Program::where('jenis_program', 'Reguler')->firstOrFail();
+
+        // Trial class submission from public website.
+        $this->post(route('trial.store'), [
+            'nama_wali' => 'Ibu Uji Trial',
+            'no_wa' => '081299001122',
+            'nama_anak' => 'Dafa Pratama',
+            'jenjang' => 'SD',
+            'program_id' => $progReg->id,
+            'jadwal_pilihan' => 'Selasa Sore 16.30',
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('trial_requests', ['nama_anak' => 'Dafa Pratama', 'status' => 'menunggu']);
+
+        // Waitlist submission by wali for a full class.
+        $this->actingAs($wali1)->post(route('wali.waitlist.store'), [
+            'student_id' => $zidan->id,
+            'study_class_id' => $fullClass->id,
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('class_waitlists', ['student_id' => $zidan->id, 'study_class_id' => $fullClass->id]);
+
+        // Public QR receipt verification shows LUNAS and masks student full name.
+        $paid = Billing::where('status', 'lunas')->whereNotNull('receipt_number')->firstOrFail();
+        $res = $this->get(route('receipt.verify', $paid->receipt_number));
+        $res->assertOk();
+        $res->assertSee('LUNAS');
+        $res->assertSee($paid->receipt_number);
+        $res->assertDontSee($wali1->email);
+    }
+
+    public function test_bundle_promo_referral_discounts_and_credit_reward(): void
+    {
+        $pemilik = User::where('email', 'pemilik@rba.com')->firstOrFail();
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $this->assertNotNull($wali1->referral_code);
+
+        // New family registers with wali1 referral code.
+        $this->post(route('register.post'), [
+            'name' => 'Ibu Baru Ref',
+            'email' => 'iburef@email.com',
+            'no_hp' => '081288776655',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'referral_code' => $wali1->referral_code,
+            'accept_terms' => '1',
+        ])->assertRedirect(route('activation.notice'));
+
+        $refUser = User::where('email', 'iburef@email.com')->firstOrFail();
+        $this->assertSame($wali1->id, $refUser->referred_by_user_id);
+        $this->assertSame(25000, (int) $refUser->referral_credit);
+
+        $refChild = Student::create([
+            'user_id' => $refUser->id,
+            'nis' => 'RBA-REF-001',
+            'nama_siswa' => 'Rafi Ref',
+            'tanggal_lahir' => '2016-05-01',
+            'jenjang' => 'SD',
+            'nama_ortu' => $refUser->name,
+            'no_wa_ortu' => $refUser->no_hp,
+            'tanggal_gajian_ortu' => '1',
+            'status_aktif' => true,
+        ]);
+
+        $progReg = Program::where('jenis_program', 'Reguler')->firstOrFail();
+        $clsSd = StudyClass::where('nama_kelas', 'Reguler SD-A (Sore)')->firstOrFail();
+
+        // Submit 3-month bundle + RBAHEMAT promo + referral credit.
+        $refUser->update(['email_verified_at' => now()]);
+        $this->actingAs($refUser)->post(route('wali.daftar.store'), [
+            'student_id' => $refChild->id,
+            'program_id' => $progReg->id,
+            'study_class_id' => $clsSd->id,
+            'periode_bulan' => now()->addMonths(2)->format('Y-m'),
+            'paket_bulan' => 3,
+            'promo_code' => 'RBAHEMAT',
+            'use_referral_credit' => '1',
+        ])->assertSessionHas('success');
+
+        $enr = Enrollment::where('student_id', $refChild->id)->firstOrFail();
+        $this->assertSame(3, (int) $enr->paket_bulan);
+        $this->assertGreaterThan(0, (int) $enr->diskon_disetujui);
+
+        // Approve & settle -> referrer (wali1) earns Rp 25.000 credit.
+        $beforeCredit = (int) $wali1->fresh()->referral_credit;
+        $this->actingAs($pemilik)->post(route('pemilik.enrollments.approve', $enr), [
+            'study_class_id' => $clsSd->id,
+        ])->assertSessionHas('success');
+
+        $bill = Billing::where('enrollment_id', $enr->id)->firstOrFail();
+        $this->actingAs($refUser)->post(route('wali.tagihan.qris.simulate', $bill));
+        $this->assertSame($beforeCredit + 25000, (int) $wali1->fresh()->referral_credit);
+    }
+
+    public function test_session_cancel_attendance_ics_material_access_and_certificates(): void
+    {
+        $pemilik = User::where('email', 'pemilik@rba.com')->firstOrFail();
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $wali2 = User::where('email', 'wali2@rba.com')->firstOrFail();
+        $alya = Student::where('nama_siswa', 'Alya Zahra Putri')->firstOrFail();
+
+        $regClass = StudyClass::where('nama_kelas', 'Reguler SMP-A (Sore)')->firstOrFail();
+        $sessions = ClassSession::where('study_class_id', $regClass->id)->orderBy('tanggal')->get();
+        $s1 = $sessions[0];
+        $s2 = $sessions[1];
+
+        // Close session with attendance and daily material summary.
+        $this->actingAs($pemilik)->post(route('pemilik.sessions.close', $s1), [
+            'tentor_bertugas' => $s1->nama_tentor,
+            'sesi_dihitung' => 1,
+            'materi_harian' => 'Latihan Persamaan Kuadrat',
+            'attendance' => [$alya->id => 'hadir'],
+            'catat_honor' => 1,
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('session_attendances', ['class_session_id' => $s1->id, 'student_id' => $alya->id, 'status_kehadiran' => 'hadir']);
+
+        // Cancel a single session (holiday).
+        $this->actingAs($pemilik)->post(route('pemilik.sessions.cancel', $s2), [
+            'catatan_perubahan' => 'Libur nasional',
+        ])->assertSessionHas('success');
+        $this->assertSame('dibatalkan', $s2->fresh()->status);
+
+        // ICS calendar export works for wali1.
+        $ics = $this->actingAs($wali1)->get(route('wali.jadwal.ics', ['student_id' => $alya->id]));
+        $ics->assertOk();
+        $this->assertStringContainsString('BEGIN:VCALENDAR', $ics->getContent());
+
+        // Paid material access: wali1 allowed, wali2 forbidden.
+        $mat = ClassMaterial::where('study_class_id', $regClass->id)->firstOrFail();
+        $this->actingAs($wali1)->get(route('materials.download', $mat))->assertRedirect();
+        $this->actingAs($wali2)->get(route('materials.download', $mat))->assertForbidden();
+
+        // Certificate issued by owner; viewable by wali1, forbidden to wali2.
+        $this->actingAs($pemilik)->post(route('pemilik.students.certificate.store', $alya), [
+            'judul_pencapaian' => 'Juara Evaluasi Matematika',
+            'periode_label' => 'Desember 2026',
+        ])->assertSessionHas('success');
+        $cert = Certificate::where('student_id', $alya->id)->latest()->firstOrFail();
+        $this->actingAs($wali1)->get(route('wali.certificate.show', $cert))->assertOk()->assertSee('Juara Evaluasi Matematika');
+        $this->actingAs($wali2)->get(route('wali.certificate.show', $cert))->assertForbidden();
+    }
+
+    public function test_expense_cancel_user_update_student_reactivate_and_new_pages_render(): void
+    {
+        $pemilik = User::where('email', 'pemilik@rba.com')->firstOrFail();
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $zidan = Student::where('nama_siswa', 'Zidan Al-Fatih')->firstOrFail();
+
+        // Cancel expense excludes it from cash report.
+        $exp = Expense::create([
+            'tanggal_bayar' => now()->toDateString(),
+            'kategori' => 'biaya_lain',
+            'nominal' => 50000,
+            'uraian' => 'Salah catat ganda',
+            'created_by' => $pemilik->id,
+        ]);
+        $this->actingAs($pemilik)->post(route('pemilik.expenses.cancel', $exp), [
+            'cancel_reason' => 'Input dobel',
+        ])->assertSessionHas('success');
+        $this->assertNotNull($exp->fresh()->cancelled_at);
+
+        // Stop & reactivate student.
+        $this->actingAs($pemilik)->post(route('pemilik.students.stop', $zidan), [
+            'berhenti_at' => now()->toDateString(),
+            'alasan_berhenti' => 'Cuti sementara',
+        ])->assertSessionHas('success');
+        $this->assertFalse($zidan->fresh()->status_aktif);
+
+        $this->actingAs($pemilik)->post(route('pemilik.students.reactivate', $zidan))
+            ->assertSessionHas('success');
+        $this->assertTrue($zidan->fresh()->status_aktif);
+
+        // Owner updates wali phone.
+        $this->actingAs($pemilik)->put(route('pemilik.users.update', $wali1), [
+            'name' => $wali1->name,
+            'email' => $wali1->email,
+            'role' => 'wali',
+            'no_hp' => '081399998888',
+        ])->assertSessionHas('success');
+        $this->assertSame('081399998888', $wali1->fresh()->no_hp);
+
+        // New Pemilik resource page and all key pages render cleanly without em dashes.
+        $this->actingAs($pemilik)->get(route('pemilik.resources.index'))->assertOk()->assertDontSee('—');
+        $this->actingAs($pemilik)->get(route('pemilik.dashboard'))->assertOk()->assertSee('Tren Keuangan');
+        $this->actingAs($pemilik)->get(route('pemilik.settings.index'))->assertOk()->assertSee('Moderasi Ulasan');
+        $this->actingAs($wali1)->get(route('wali.dashboard'))->assertOk()->assertSee('Kode Referral');
+        $this->get(route('beranda'))->assertOk()->assertSee('Ulasan Wali Murid')->assertDontSee('—');
+    }
+}

@@ -8,39 +8,49 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=10">
+    <link rel="stylesheet" href="{{ asset('css/rba-style.css') }}?v=12">
 </head>
 <body>
 <div class="login-shell">
     <div class="login-left">
         <div class="login-left-top">
             <a href="{{ route('beranda') }}">
-                <img src="{{ asset('images/logo-rba.png') }}" alt="Logo Rumah Belajar Anakku" style="height: 52px; width: auto;">
+                <img src="{{ asset('images/logo-rba.png') }}" alt="Logo Rumah Belajar Anakku" width="80" height="52" style="height: 52px; width: auto;">
             </a>
-            <a href="{{ route('beranda') }}" class="btn btn-outline btn-sm">&larr; Kembali ke Beranda</a>
+            <a href="{{ route('beranda') }}" class="btn btn-outline btn-sm">Kembali ke Beranda</a>
         </div>
 
         <div style="text-align: center; margin: 24px 0;">
-            <img src="{{ asset('images/login-illustration.svg') }}" alt="Ilustrasi siswa belajar bersama" style="width: 100%; max-width: 380px; margin: 0 auto 24px;">
+            <img src="{{ asset('images/login-illustration.svg') }}" alt="Ilustrasi siswa belajar bersama" width="360" height="270" style="width: 100%; max-width: 360px; height: auto; margin: 0 auto 24px;">
             <h1 style="font-size: 30px; font-weight: 800; color: var(--rba-text-heading); letter-spacing: -0.02em; margin-bottom: 10px;">
-                Selamat Datang Kembali
+                Masuk ke Akun RBA
             </h1>
             <p style="font-size: 14.5px; color: var(--rba-text-secondary); max-width: 420px; margin: 0 auto;">
-                Silakan masuk untuk memantau jadwal kelas, tagihan SPP, penempatan siswa, dan verifikasi pembayaran.
+                Akses Portal Keluarga untuk memilih jadwal, memantau persetujuan kelas, dan membayar tagihan, atau masuk sebagai Pemilik untuk mengelola operasional.
             </p>
         </div>
 
         <div style="font-size: 12.5px; color: var(--rba-text-muted); text-align: center;">
-            Belajar bersama, tumbuh lebih percaya diri &middot; Sawangan Permai, Depok
+            Rumah Belajar Anakku &middot; Sawangan Permai, Depok
         </div>
     </div>
 
     <div class="login-right">
         <div class="login-card">
-            <div style="margin-bottom: 22px;">
-                <h2 style="font-size: 26px; font-weight: 800; color: var(--rba-text-heading); margin-bottom: 4px;">Masuk ke akunmu</h2>
-                <p style="font-size: 14px; color: var(--rba-text-muted);">Pilih peran atau masukkan email dan password terdaftar.</p>
+            <div style="margin-bottom: 18px;">
+                <h2 style="font-size: 26px; font-weight: 800; color: var(--rba-text-heading); margin-bottom: 4px;">Masuk ke akun Anda</h2>
+                <p style="font-size: 14px; color: var(--rba-text-muted);">Pilih tab sesuai peran akun Anda, lalu masukkan email dan kata sandi terdaftar.</p>
             </div>
+
+            @if(!empty($selectedProgram))
+                <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;">
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--rba-text-heading);">Program Pilihan Tersimpan: {{ $selectedProgram->nama_program }}</div>
+                    <div style="font-size: 12.5px; color: var(--rba-text-secondary); margin-top: 4px; margin-bottom: 10px;">
+                        Baru pertama kali mendaftar di RBA? Buat akun Wali Murid terlebih dahulu agar bisa langsung memilih jadwal kelas.
+                    </div>
+                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm">Buat Akun Wali Murid</a>
+                </div>
+            @endif
 
             @if(session('success'))
                 <div class="alert alert-success" role="status">
@@ -83,10 +93,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="passInput">Password</label>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="passInput" style="margin-bottom: 0;">Kata Sandi</label>
+                        <a href="{{ route('password.request') }}" style="font-size: 12.5px; font-weight: 600; color: var(--rba-brand-primary);">Lupa Kata Sandi?</a>
+                    </div>
                     <div style="position: relative;">
-                        <input type="password" id="passInput" name="password" placeholder="Masukkan password" autocomplete="current-password" required style="padding-right: 78px;">
-                        <button type="button" onclick="togglePass()" id="toggleBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Lihat</button>
+                        <input type="password" id="passInput" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required style="padding-right: 78px;">
+                        <button type="button" onclick="togglePass()" id="toggleBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">Lihat</button>
                     </div>
                 </div>
 
@@ -97,9 +110,12 @@
                 Belum punya akun Wali Murid? <a href="{{ route('register') }}">Daftar sekarang</a>
             </div>
 
-            <div style="margin-top: 16px; padding: 12px 14px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
-                Klik tab peran di atas untuk isi cepat &middot; Password demo: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
-            </div>
+            <details style="margin-top: 14px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
+                <summary style="cursor: pointer; font-weight: 600;">Info Akun Uji Demo</summary>
+                <div style="margin-top: 8px; padding: 10px 12px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px;">
+                    Klik tab peran di atas untuk mengisi email demo &middot; Sandi: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
+                </div>
+            </details>
         </div>
     </div>
 </div>
