@@ -232,6 +232,9 @@ class PortalWaliController extends Controller
 
         $selectedProgramId = (int) ($request->query('program_id') ?: old('program_id') ?: session('selected_program_id') ?: ($programs->first()?->id ?? 0));
         $selectedProgram = $programs->firstWhere('id', $selectedProgramId) ?? $programs->first();
+        $selectedStudyClassId = (int) ($request->query('study_class_id') ?: old('study_class_id') ?: session('selected_study_class_id') ?: 0);
+        $rawPeriode = (string) ($request->query('periode') ?: old('periode_bulan') ?: session('selected_periode_bulan') ?: '');
+        $selectedPeriode = preg_match('/^\d{4}-\d{2}$/', $rawPeriode) ? $rawPeriode : now()->addMonth()->format('Y-m');
 
         $studentIds = $students->pluck('id');
         $enrollments = Enrollment::whereIn('student_id', $studentIds)
@@ -263,6 +266,8 @@ class PortalWaliController extends Controller
             'selectedStudent',
             'programs',
             'selectedProgram',
+            'selectedStudyClassId',
+            'selectedPeriode',
             'enrollments',
             'lockedStudents',
             'eligibleSiblingDiscount',
@@ -332,7 +337,7 @@ class PortalWaliController extends Controller
             return back()->with('error', $result['message'])->withInput();
         }
 
-        $request->session()->forget('selected_program_id');
+        $request->session()->forget(['selected_program_id', 'selected_study_class_id', 'selected_periode_bulan']);
 
         return redirect()->route('wali.daftar')->with('success', $result['message']);
     }

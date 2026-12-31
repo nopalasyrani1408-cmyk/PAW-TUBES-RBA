@@ -262,4 +262,27 @@ class RbaV3FeaturesTest extends TestCase
         $this->actingAs($wali1)->get(route('wali.dashboard'))->assertOk()->assertSee('Kode Referral');
         $this->get(route('beranda'))->assertOk()->assertSee('Ulasan Wali Murid')->assertDontSee('—');
     }
+
+    public function test_public_schedule_selection_preserved_across_login(): void
+    {
+        $progReg = Program::where('jenis_program', 'Reguler')->firstOrFail();
+        $clsSd = StudyClass::where('nama_kelas', 'Reguler SD-A (Sore)')->firstOrFail();
+        $periode = $clsSd->periode_bulan ?: now()->addMonth()->format('Y-m');
+
+        $this->get(route('program.select', [
+            'program' => $progReg->id,
+            'study_class_id' => $clsSd->id,
+            'periode' => $periode,
+        ]))->assertRedirect(route('login'));
+
+        $this->post(route('login.post'), [
+            'email' => 'wali1@rba.com',
+            'password' => 'password123',
+            'role' => 'wali',
+        ])->assertRedirect(route('wali.daftar', [
+            'program_id' => $progReg->id,
+            'study_class_id' => $clsSd->id,
+            'periode' => $periode,
+        ]));
+    }
 }

@@ -9,8 +9,10 @@ use App\Models\Enrollment;
 use App\Models\Program;
 use App\Models\PromoCode;
 use App\Models\Student;
+use App\Models\StudyClass;
 use App\Models\Testimonial;
 use App\Models\TrialRequest;
+use App\Models\Tutor;
 use App\Models\User;
 use App\Services\EmailNotificationService;
 use Illuminate\Http\Request;
@@ -43,6 +45,10 @@ class AuthController extends Controller
             ->latest()
             ->take(6)
             ->get();
+        $tutors = Tutor::where('status_aktif', true)
+            ->orderBy('id')
+            ->take(6)
+            ->get();
         $activePromos = PromoCode::where('status_aktif', true)
             ->where(function ($q) {
                 $q->whereNull('berlaku_hingga')->orWhereDate('berlaku_hingga', '>=', now()->toDateString());
@@ -51,7 +57,7 @@ class AuthController extends Controller
             ->take(3)
             ->get();
 
-        return view('beranda', compact('programs', 'activeStudentsCount', 'openClassesCount', 'termsText', 'testimonials', 'activePromos'));
+        return view('beranda', compact('programs', 'activeStudentsCount', 'openClassesCount', 'termsText', 'testimonials', 'tutors', 'activePromos'));
     }
 
     public function storeTrialRequest(Request $request)
@@ -104,7 +110,7 @@ class AuthController extends Controller
         return view('receipt-verify', compact('billing', 'receiptNumber', 'maskedStudent'));
     }
 
-    // Preserves visitor's chosen program (including Home Visit / Privat Online) across auth and activation (FR-01, U03).
+    // Preserves chosen program, class, and period across auth and activation.
     public function selectProgram(Request $request, Program $program)
     {
         if (!$program->status_aktif) {
@@ -113,9 +119,23 @@ class AuthController extends Controller
 
         $request->session()->put('selected_program_id', $program->id);
 
+        $studyClassId = $request->query('study_class_id');
+        if ($studyClassId && StudyClass::where('id', (int) $studyClassId)->where('program_id', $program->id)->exists()) {
+            $request->session()->put('selected_study_class_id', (int) $studyClassId);
+        } else {
+            $request->session()->forget('selected_study_class_id');
+        }
+
+        $periode = (string) $request->query('periode', '');
+        if (preg_match('/^\d{4}-\d{2}$/', $periode)) {
+            $request->session()->put('selected_periode_bulan', $periode);
+        } else {
+            $request->session()->forget('selected_periode_bulan');
+        }
+
         if (Auth::check()) {
             if (Auth::user()->isWali()) {
-                return redirect()->route('wali.daftar', ['program_id' => $program->id]);
+                return redirect()->route('wali.daftar', $this->selectedProgramParams($program->id));
             }
             return redirect()->route('pemilik.enrollments.index');
         }
@@ -580,7 +600,7 @@ class AuthController extends Controller
 
         $selectedProgramId = session('selected_program_id');
         if ($selectedProgramId) {
-            $resp = redirect()->route('wali.daftar', ['program_id' => $selectedProgramId]);
+            $resp = redirect()->route('wali.daftar', $this->selectedProgramParams((int) $selectedProgramId));
             return $flashSuccess ? $resp->with('success', $flashSuccess) : $resp;
         }
 
@@ -593,5 +613,17 @@ class AuthController extends Controller
 
         $resp = redirect()->route('wali.dashboard');
         return $flashSuccess ? $resp->with('success', $flashSuccess) : $resp;
+    }
+
+    private function selectedProgramParams(int $programId): array
+    {
+        $params = ['program_id' => $programId];
+        if (session('selected_study_class_id')) {
+            $params['study_class_id'] = session('selected_study_class_id');
+        }
+        if (session('selected_periode_bulan')) {
+            $params['periode'] = session('selected_periode_bulan');
+        }
+        return $params;
     }
 }

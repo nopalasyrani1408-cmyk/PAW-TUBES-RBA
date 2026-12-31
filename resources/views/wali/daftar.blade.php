@@ -206,7 +206,7 @@
                                                data-room="{{ $cls->ruang }}"
                                                data-periode="{{ $cls->periode_bulan ?: now()->addMonth()->format('Y-m') }}"
                                                {{ $disabled ? 'disabled' : '' }}
-                                               {{ old('study_class_id') == $cls->id ? 'checked' : '' }}
+                                               {{ (!$disabled && ((int) ($selectedStudyClassId ?? old('study_class_id')) === (int) $cls->id)) ? 'checked' : '' }}
                                                onchange="updateSummary()" required>
                                         <div>
                                             <div style="font-size: 15px; font-weight: 700; color: var(--rba-text-heading);">
@@ -308,7 +308,7 @@
 
                     <div class="form-group">
                         <label for="periodeInput">Periode Belajar</label>
-                        <input type="month" id="periodeInput" name="periode_bulan" value="{{ old('periode_bulan', now()->addMonth()->format('Y-m')) }}" required>
+                        <input type="month" id="periodeInput" name="periode_bulan" value="{{ old('periode_bulan', $selectedPeriode ?? now()->addMonth()->format('Y-m')) }}" required>
                     </div>
 
                     <div class="form-group">
