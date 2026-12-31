@@ -147,7 +147,8 @@ class PortalWaliController extends Controller
         if ($selectedStudent) {
             $activeEnrollments = $selectedStudent->enrollments
                 ->where('status', 'aktif')
-                ->whereNotNull('study_class_id');
+                ->whereNotNull('study_class_id')
+                ->unique('study_class_id');
             foreach ($activeEnrollments as $enr) {
                 $totalQuota = max(1, (int) ($enr->program->jumlah_pertemuan ?? 8) * max(1, (int) ($enr->paket_bulan ?? 1)));
                 $usedCount = ClassSession::where('study_class_id', $enr->study_class_id)
@@ -880,6 +881,14 @@ class PortalWaliController extends Controller
         if (!$billing->isLunas()) {
             return redirect()->route('wali.tagihan.show', $billing)
                 ->with('error', 'Kuitansi hanya tersedia untuk tagihan yang sudah Lunas.');
+        }
+
+        if (empty($billing->receipt_number)) {
+            $billing->forceFill([
+                'receipt_number' => Billing::nextReceiptNumber($billing->periode_bulan),
+                'paid_at' => $billing->paid_at ?: ($billing->tanggal_bayar ? $billing->tanggal_bayar->copy()->startOfDay() : now()),
+                'payment_method' => $billing->payment_method ?: 'transfer_bank',
+            ])->save();
         }
 
         $billing->load(['student.wali', 'program', 'enrollment.studyClass.sessions']);

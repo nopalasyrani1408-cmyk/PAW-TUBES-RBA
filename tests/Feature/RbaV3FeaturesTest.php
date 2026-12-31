@@ -360,4 +360,64 @@ class RbaV3FeaturesTest extends TestCase
         $this->assertSame(1, User::where('email', 'pemilik@rba.com')->count());
         $this->assertSame(5, Tutor::count());
     }
+
+    public function test_legacy_paid_billing_without_receipt_number_recovers_cleanly_on_kuitansi_and_verifikasi(): void
+    {
+        $pemilik = User::where('email', 'pemilik@rba.com')->firstOrFail();
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $paid = Billing::whereIn('student_id', Student::where('user_id', $wali1->id)->pluck('id'))
+            ->where('status', 'lunas')
+            ->firstOrFail();
+
+        // Simulate legacy paid billing created before receipt_number and payment_method existed.
+        \Illuminate\Support\Facades\DB::table('billings')->where('id', $paid->id)->update([
+            'receipt_number' => null,
+            'payment_method' => null,
+            'paid_at' => null,
+        ]);
+
+        // Verifikasi page renders cleanly without "Lunas ()".
+        $this->actingAs($pemilik)->get(route('pemilik.verifikasi'))
+            ->assertOk()
+            ->assertDontSee('Lunas ()');
+
+        // Kuitansi endpoint auto-generates receipt_number instead of crashing with HTTP 500.
+        $res = $this->actingAs($wali1)->get(route('wali.tagihan.receipt', $paid));
+        $fresh = $paid->fresh();
+        $this->assertNotEmpty($fresh->receipt_number);
+        $this->assertStringStartsWith('KWT-', $fresh->receipt_number);
+        $res->assertOk()->assertSee($fresh->receipt_number);
+
+        // Backfill migration runs cleanly on a legacy empty class and legacy paid billing.
+        $legacyClass = StudyClass::create([
+            'program_id' => Program::where('jenis_program', 'Bimba')->firstOrFail()->id,
+            'nama_kelas' => 'Bimba Ceria Pagi',
+            'jenjang' => 'SMP',
+            'moda' => 'tatap_muka',
+            'ruang' => null,
+            'nama_tentor' => 'Bu Zul',
+            'jadwal_sesi' => 'Pagi (09.30-12.00)',
+            'jam_mulai' => '16:30',
+            'jam_selesai' => '18:00',
+            'hari' => 'Senin & Rabu',
+            'kuota_maks' => 5,
+            'sisa_kuota' => 5,
+            'status_terbit' => 'dibuka',
+        ]);
+        \Illuminate\Support\Facades\DB::table('billings')->where('id', $paid->id)->update([
+            'receipt_number' => null,
+            'payment_method' => null,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_31_000001_backfill_legacy_billings_and_classes.php');
+        $migration->up();
+
+        $legacyClass->refresh();
+        $this->assertSame('diarsipkan', $legacyClass->status_terbit);
+        $this->assertSame('Bimba', $legacyClass->jenjang);
+        $this->assertSame('09:30', $legacyClass->jam_mulai);
+        $this->assertSame('12:00', $legacyClass->jam_selesai);
+        $this->assertNotEmpty($paid->fresh()->receipt_number);
+        $this->assertSame('transfer_bank', $paid->fresh()->payment_method);
+    }
 }

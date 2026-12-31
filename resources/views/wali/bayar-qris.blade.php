@@ -108,7 +108,11 @@
         </div>
 
         <p style="font-size: 12.5px; color: var(--rba-text-muted); line-height: 1.55; margin-bottom: 14px;">
-            Menutup halaman atau kedaluwarsanya kode QR tidak otomatis membatalkan pendaftaran. Gunakan tombol di bawah bila ingin melepas kursi.
+            @if($billing->jenis_tagihan === 'pendaftaran_awal')
+                Menutup halaman atau kedaluwarsanya kode QR tidak otomatis membatalkan pendaftaran. Gunakan tombol di bawah bila ingin melepas kursi.
+            @else
+                Menutup halaman atau kedaluwarsanya kode QR tidak membatalkan tagihan. Anda dapat membuat kode QR baru kapan saja sebelum jatuh tempo.
+            @endif
         </p>
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">

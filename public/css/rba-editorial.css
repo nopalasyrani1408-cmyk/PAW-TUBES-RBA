@@ -667,6 +667,10 @@ img {
     color: #FFFFFF;
 }
 
+.ed-prog-row.is-active .ed-prog-chevron svg {
+    stroke: #FFFFFF;
+}
+
 .ed-prog-panel {
     display: none;
     padding: 0 18px 22px;
@@ -1195,16 +1199,17 @@ img {
         padding: 48px 36px;
     }
     .ed-sched-controls {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr 1fr auto;
     }
     .ed-sched-row {
-        grid-template-columns: 150px 1fr;
+        grid-template-columns: 140px 1fr 124px auto;
+        gap: 14px;
     }
     .ed-sched-action {
-        align-items: flex-start;
-        grid-column: span 2;
-        flex-direction: row;
-        flex-wrap: wrap;
+        align-items: flex-end;
+        grid-column: auto;
+        flex-direction: column;
+        flex-wrap: nowrap;
     }
     .ed-footer-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

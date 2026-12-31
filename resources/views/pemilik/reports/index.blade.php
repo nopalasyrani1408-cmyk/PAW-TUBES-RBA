@@ -27,7 +27,7 @@
     <div class="form-grid">
         <div><label for="repStart">Tanggal Mulai (WIB)</label><input type="date" id="repStart" name="tanggal_mulai" value="{{ $report['tanggal_mulai'] }}"></div>
         <div><label for="repEnd">Tanggal Selesai (WIB)</label><input type="date" id="repEnd" name="tanggal_selesai" value="{{ $report['tanggal_selesai'] }}"></div>
-        <div style="display: flex; align-items: flex-end; gap: 8px;">
+        <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
             <button type="submit" class="btn btn-primary" style="flex: 1;">Tampilkan Periode</button>
             <a href="{{ route('pemilik.reports.index') }}" class="btn btn-outline">Bulan Ini</a>
         </div>

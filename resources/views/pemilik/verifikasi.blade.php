@@ -96,8 +96,8 @@
                             </div>
                         </form>
                     @else
-                        <div class="text-green" style="font-size: 12.5px; font-weight: 700;">Lunas ({{ $b->receipt_number }})</div>
-                        <div style="font-size: 11.5px; color: var(--rba-text-muted);">{{ $b->bank_mutation_ref ?: $b->payment_method }}</div>
+                        <div class="text-green" style="font-size: 12.5px; font-weight: 700;">Lunas{{ $b->receipt_number ? ' (' . $b->receipt_number . ')' : '' }}</div>
+                        <div style="font-size: 11.5px; color: var(--rba-text-muted);">{{ $b->bank_mutation_ref ?: ($b->payment_method === 'qris_midtrans' ? 'QRIS Midtrans' : ($b->payment_method === 'transfer_bank' ? 'Transfer Bank' : 'Terverifikasi')) }}</div>
                     @endif
                 </td>
             </tr>

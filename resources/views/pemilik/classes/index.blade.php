@@ -86,7 +86,7 @@
                     </td>
                     <td>
                         <div style="font-weight: 600;">{{ $c->nama_tentor }}</div>
-                        <div style="font-size: 12px; color: var(--rba-text-muted);">{{ $c->ruang ?: $c->moda }}</div>
+                        <div style="font-size: 12px; color: var(--rba-text-muted);">{{ $c->ruang ?: ($c->moda === 'online' ? 'Daring (Google Meet)' : ($c->moda === 'home_visit' ? 'Rumah Siswa' : 'Ruang RBA')) }}</div>
                     </td>
                     <td>
                         <div style="font-weight: 600;">{{ $c->hari }} ({{ str_replace(':', '.', $c->jam_mulai) }}-{{ str_replace(':', '.', $c->jam_selesai) }} WIB)</div>

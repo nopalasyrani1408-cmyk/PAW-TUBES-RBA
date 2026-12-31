@@ -1161,13 +1161,13 @@ thead th {
     color: var(--rba-text-muted);
     font-size: 12px;
     font-weight: 700;
-    padding: 13px 18px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--rba-border-default);
     white-space: nowrap;
 }
 
 tbody td {
-    padding: 15px 18px;
+    padding: 13px 14px;
     border-bottom: 1px solid #F1F5F9;
     vertical-align: middle;
     color: var(--rba-text-primary);
@@ -1210,6 +1210,7 @@ tbody tr:hover td {
     padding: 4px 9px;
     border-radius: 6px;
     display: inline-block;
+    white-space: nowrap;
 }
 
 .badge {

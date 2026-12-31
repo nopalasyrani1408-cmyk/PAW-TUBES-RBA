@@ -129,4 +129,25 @@ class Billing extends Model
             || $this->isCancelled()
             || in_array($this->payment_process_status, ['bukti_sedang_diperiksa', 'perlu_pemeriksaan_selisih'], true);
     }
+
+    public static function nextReceiptNumber(?string $periodeBulan = null): string
+    {
+        $periodKey = $periodeBulan && preg_match('/^\d{4}-\d{2}$/', $periodeBulan)
+            ? str_replace('-', '', $periodeBulan)
+            : now()->format('Ym');
+        $prefix = 'KWT-' . $periodKey . '-';
+
+        $lastNumber = static::where('receipt_number', 'like', $prefix . '%')
+            ->pluck('receipt_number')
+            ->map(fn (string $code) => (int) substr($code, strlen($prefix)))
+            ->max() ?? 0;
+
+        $next = $lastNumber + 1;
+        do {
+            $code = $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $next++;
+        } while (static::where('receipt_number', $code)->exists());
+
+        return $code;
+    }
 }
