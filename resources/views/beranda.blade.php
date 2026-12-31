@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/rba-editorial.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/rba-editorial.css') }}?v=4">
 </head>
 <body class="ed-body">
 @php
@@ -84,7 +84,6 @@
         }
     }
 
-    $scheduleMonths = collect($scheduleItems)->pluck('periode')->filter()->unique()->sort()->values();
     $initialTestimonials = $testimonials->values();
     $quoteItems = $initialTestimonials->map(fn ($t) => [
         'isi' => $t->isi,
@@ -348,10 +347,6 @@
                         <option value="sore">Sore (12.00-17.59 WIB)</option>
                         <option value="malam">Malam (18.00+ WIB)</option>
                     </select>
-                </div>
-                <div class="ed-field">
-                    <label for="schedMonth">Periode Bulan</label>
-                    <input type="month" id="schedMonth" value="{{ $scheduleMonths->first() ?? '' }}" onchange="renderPublicSchedule()">
                 </div>
                 <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="resetPublicSchedule()">Reset</button>
             </div>
@@ -700,25 +695,21 @@ function toggleProgramRow(programId) {
 function jumpToSchedule(programId) {
     const sel = document.getElementById('schedProgram');
     if (sel) sel.value = String(programId);
-    const monthEl = document.getElementById('schedMonth');
-    if (monthEl) monthEl.value = '';
     renderPublicSchedule();
     document.getElementById('jadwal')?.scrollIntoView({ behavior: 'smooth' });
 }
 
-// Public schedule preview with slot, program, and month filtering.
+// Public schedule preview with program and time-slot filtering.
 function renderPublicSchedule() {
     const list = document.getElementById('edScheduleList');
     if (!list) return;
 
     const progFilter = document.getElementById('schedProgram').value;
     const slotFilter = document.getElementById('schedSlot').value;
-    const monthFilter = document.getElementById('schedMonth').value;
 
     const filtered = ED_SCHEDULES.filter(item => {
         if (progFilter !== 'all' && String(item.program_id) !== String(progFilter)) return false;
         if (slotFilter !== 'all' && item.slot_key !== slotFilter) return false;
-        if (monthFilter && item.periode !== monthFilter) return false;
         return true;
     });
 
@@ -762,7 +753,6 @@ function renderPublicSchedule() {
 function resetPublicSchedule() {
     document.getElementById('schedProgram').value = 'all';
     document.getElementById('schedSlot').value = 'all';
-    document.getElementById('schedMonth').value = '';
     renderPublicSchedule();
 }
 

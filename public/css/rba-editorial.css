@@ -745,7 +745,7 @@ img {
 
 .ed-sched-controls {
     display: grid;
-    grid-template-columns: 1.3fr 1fr 1fr auto;
+    grid-template-columns: 1.4fr 1.1fr auto;
     gap: 14px;
     align-items: end;
     margin: 32px 0 28px;

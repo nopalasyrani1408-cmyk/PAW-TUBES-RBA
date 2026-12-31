@@ -285,4 +285,79 @@ class RbaV3FeaturesTest extends TestCase
             'periode' => $periode,
         ]));
     }
+
+    public function test_database_seeder_is_idempotent_and_preserves_existing_wali_accounts(): void
+    {
+        // Simulate Railway state where a real wali registered before master data / pemilik existed.
+        $atha = User::create([
+            'name' => 'Atha',
+            'email' => 'atha@example.com',
+            'email_verified_at' => now(),
+            'password' => bcrypt('password123'),
+            'role' => 'wali',
+            'no_hp' => '081234560000',
+            'terms_version' => 'v2.0',
+            'terms_accepted_at' => now(),
+        ]);
+
+        $asep = Student::create([
+            'user_id' => $atha->id,
+            'nis' => 'RBA-ATHA-001',
+            'nama_siswa' => 'Asep santoso',
+            'tanggal_lahir' => '2013-06-01',
+            'jenjang' => 'SMP',
+            'nama_ortu' => 'Atha',
+            'no_wa_ortu' => '081234560000',
+            'tanggal_gajian_ortu' => '1',
+            'status_aktif' => true,
+        ]);
+
+        // Remove master data and pemilik account (preserving Atha and Asep).
+        Billing::query()->delete();
+        Enrollment::query()->delete();
+        ClassMaterial::query()->delete();
+        ProgressReport::query()->delete();
+        Certificate::query()->delete();
+        ClassSession::query()->delete();
+        StudyClass::query()->delete();
+        Program::query()->delete();
+        Tutor::query()->delete();
+        Announcement::query()->delete();
+        Expense::query()->delete();
+        \App\Models\CashCorrection::query()->delete();
+        User::where('email', 'pemilik@rba.com')->delete();
+
+        // First re-seed restores everything without touching Atha or Asep.
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertDatabaseHas('users', ['email' => 'atha@example.com']);
+        $this->assertDatabaseHas('students', ['id' => $asep->id, 'nama_siswa' => 'Asep santoso']);
+        $this->assertSame(5, Program::count());
+        $this->assertSame(7, StudyClass::count());
+
+        $this->post(route('login.post'), [
+            'email' => 'pemilik@rba.com',
+            'password' => 'password123',
+            'role' => 'pemilik',
+        ])->assertRedirect(route('pemilik.dashboard'));
+        $this->post(route('logout'));
+
+        $this->get(route('beranda'))
+            ->assertOk()
+            ->assertSee('Kelas Reguler (SD / SMP / SMA)')
+            ->assertDontSee('id="schedMonth"', false);
+
+        $this->actingAs($atha)->get(route('wali.daftar'))
+            ->assertOk()
+            ->assertSee('Kelas Reguler (SD / SMP / SMA)')
+            ->assertSee('Home Visit (Tentor ke Rumah)')
+            ->assertSee('Program biMBA Pagi (Calistung)');
+
+        // Second re-seed must stay cleanly idempotent with zero duplicate master rows.
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame(5, Program::count());
+        $this->assertSame(7, StudyClass::count());
+        $this->assertSame(1, User::where('email', 'pemilik@rba.com')->count());
+        $this->assertSame(5, Tutor::count());
+    }
 }

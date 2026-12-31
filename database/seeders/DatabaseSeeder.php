@@ -30,9 +30,8 @@ class DatabaseSeeder extends Seeder
         AppSetting::setValue('bank_accounts', json_encode(AppSetting::bankAccounts()));
         AppSetting::setValue('terms_v2', AppSetting::termsText());
 
-        $pemilik = User::create([
+        $pemilik = $this->seedUser('pemilik@rba.com', [
             'name' => 'Pak Hendra (Pemilik RBA)',
-            'email' => 'pemilik@rba.com',
             'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'pemilik',
@@ -41,9 +40,8 @@ class DatabaseSeeder extends Seeder
             'terms_accepted_at' => now(),
         ]);
 
-        $wali1 = User::create([
+        $wali1 = $this->seedUser('wali1@rba.com', [
             'name' => 'Ibu Ratna Sari',
-            'email' => 'wali1@rba.com',
             'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'wali',
@@ -52,9 +50,8 @@ class DatabaseSeeder extends Seeder
             'terms_accepted_at' => now(),
         ]);
 
-        $wali2 = User::create([
+        $wali2 = $this->seedUser('wali2@rba.com', [
             'name' => 'Bapak Budi Santoso',
-            'email' => 'wali2@rba.com',
             'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'wali',
@@ -63,9 +60,8 @@ class DatabaseSeeder extends Seeder
             'terms_accepted_at' => now(),
         ]);
 
-        $progReguler = Program::create([
+        $progReguler = $this->seedProgram('Reguler', [
             'nama_program' => 'Kelas Reguler (SD / SMP / SMA)',
-            'jenis_program' => 'Reguler',
             'tarif' => 400000,
             'satuan_tarif' => 'per_bulan',
             'jumlah_pertemuan' => 8,
@@ -77,9 +73,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $progPrivate = Program::create([
+        $progPrivate = $this->seedProgram('Private', [
             'nama_program' => 'Kelas Privat 1-on-1 (Lokasi RBA)',
-            'jenis_program' => 'Private',
             'tarif' => 750000,
             'satuan_tarif' => 'per_bulan',
             'jumlah_pertemuan' => 8,
@@ -91,9 +86,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $progOnline = Program::create([
+        $progOnline = $this->seedProgram('Private Online', [
             'nama_program' => 'Kelas Privat Online',
-            'jenis_program' => 'Private Online',
             'tarif' => 500000,
             'satuan_tarif' => 'per_bulan',
             'jumlah_pertemuan' => 8,
@@ -105,9 +99,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $progHomeVisit = Program::create([
+        $progHomeVisit = $this->seedProgram('Home Visit', [
             'nama_program' => 'Home Visit (Tentor ke Rumah)',
-            'jenis_program' => 'Home Visit',
             'tarif' => 150000,
             'tarif_min' => 120000,
             'tarif_max' => 175000,
@@ -121,9 +114,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $progBimba = Program::create([
+        $progBimba = $this->seedProgram('Bimba', [
             'nama_program' => 'Program biMBA Pagi (Calistung)',
-            'jenis_program' => 'Bimba',
             'tarif' => 300000,
             'satuan_tarif' => 'per_bulan',
             'jumlah_pertemuan' => 12,
@@ -138,9 +130,8 @@ class DatabaseSeeder extends Seeder
         $periodeNow = now()->format('Y-m');
         $periodeNext = now()->addMonth()->format('Y-m');
 
-        $clsRegSd = StudyClass::create([
+        $clsRegSd = $this->seedStudyClass('Reguler SD-A (Sore)', [
             'program_id' => $progReguler->id,
-            'nama_kelas' => 'Reguler SD-A (Sore)',
             'jenjang' => 'SD',
             'periode_bulan' => $periodeNext,
             'moda' => 'tatap_muka',
@@ -155,9 +146,8 @@ class DatabaseSeeder extends Seeder
             'status_terbit' => 'dibuka',
         ]);
 
-        $clsRegSore = StudyClass::create([
+        $clsRegSore = $this->seedStudyClass('Reguler SMP-A (Sore)', [
             'program_id' => $progReguler->id,
-            'nama_kelas' => 'Reguler SMP-A (Sore)',
             'jenjang' => 'SMP',
             'periode_bulan' => $periodeNext,
             'moda' => 'tatap_muka',
@@ -172,9 +162,8 @@ class DatabaseSeeder extends Seeder
             'status_terbit' => 'dibuka',
         ]);
 
-        $clsRegMalam = StudyClass::create([
+        $clsRegMalam = $this->seedStudyClass('Reguler SMP-B (Malam)', [
             'program_id' => $progReguler->id,
-            'nama_kelas' => 'Reguler SMP-B (Malam)',
             'jenjang' => 'SMP',
             'periode_bulan' => $periodeNext,
             'moda' => 'tatap_muka',
@@ -189,9 +178,8 @@ class DatabaseSeeder extends Seeder
             'status_terbit' => 'dibuka',
         ]);
 
-        $clsPrivate = StudyClass::create([
+        $clsPrivate = $this->seedStudyClass('Privat Intensif Sore (1-on-1)', [
             'program_id' => $progPrivate->id,
-            'nama_kelas' => 'Privat Intensif Sore (1-on-1)',
             'jenjang' => 'SMA',
             'periode_bulan' => $periodeNext,
             'moda' => 'tatap_muka',
@@ -206,9 +194,8 @@ class DatabaseSeeder extends Seeder
             'status_terbit' => 'dibuka',
         ]);
 
-        $clsOnline = StudyClass::create([
+        $clsOnline = $this->seedStudyClass('Privat Online Matematika', [
             'program_id' => $progOnline->id,
-            'nama_kelas' => 'Privat Online Matematika',
             'jenjang' => 'SMP',
             'periode_bulan' => $periodeNext,
             'moda' => 'online',
@@ -224,9 +211,8 @@ class DatabaseSeeder extends Seeder
             'tautan_kelas' => 'https://meet.google.com/rba-privat-online',
         ]);
 
-        $clsBimba = StudyClass::create([
+        $clsBimba = $this->seedStudyClass('biMBA Pagi (Calistung)', [
             'program_id' => $progBimba->id,
-            'nama_kelas' => 'biMBA Pagi (Calistung)',
             'jenjang' => 'Bimba',
             'periode_bulan' => $periodeNext,
             'moda' => 'tatap_muka',
@@ -241,9 +227,8 @@ class DatabaseSeeder extends Seeder
             'status_terbit' => 'dibuka',
         ]);
 
-        $clsHomeVisit = StudyClass::create([
+        $clsHomeVisit = $this->seedStudyClass('Home Visit Sawangan (Ke Rumah)', [
             'program_id' => $progHomeVisit->id,
-            'nama_kelas' => 'Home Visit Sawangan (Ke Rumah)',
             'jenjang' => 'Semua',
             'periode_bulan' => $periodeNext,
             'moda' => 'home_visit',
@@ -266,9 +251,8 @@ class DatabaseSeeder extends Seeder
         $this->seedSessions($clsBimba, [Carbon::MONDAY, Carbon::WEDNESDAY, Carbon::FRIDAY], 'Calistung Usia Dini', 8);
         $this->seedSessions($clsHomeVisit, [Carbon::TUESDAY, Carbon::FRIDAY], 'Pendampingan Home Visit', 4);
 
-        $s1 = Student::create([
+        $s1 = Student::firstOrCreate(['nis' => 'RBA-2026-001'], [
             'user_id' => $wali1->id,
-            'nis' => 'RBA-2026-001',
             'nama_siswa' => 'Alya Zahra Putri',
             'tanggal_lahir' => '2013-05-14',
             'jenjang' => 'SMP',
@@ -280,9 +264,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $s2 = Student::create([
+        $s2 = Student::firstOrCreate(['nis' => 'RBA-2026-002'], [
             'user_id' => $wali2->id,
-            'nis' => 'RBA-2026-002',
             'nama_siswa' => 'Muhammad Rafi Akbar',
             'tanggal_lahir' => '2009-11-02',
             'jenjang' => 'SMA',
@@ -294,9 +277,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $s3 = Student::create([
+        $s3 = Student::firstOrCreate(['nis' => 'RBA-2026-003'], [
             'user_id' => $wali1->id,
-            'nis' => 'RBA-2026-003',
             'nama_siswa' => 'Zidan Al-Fatih',
             'tanggal_lahir' => '2020-08-20',
             'jenjang' => 'Bimba',
@@ -308,9 +290,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $s4 = Student::create([
+        $s4 = Student::firstOrCreate(['nis' => 'RBA-2026-004'], [
             'user_id' => null,
-            'nis' => 'RBA-2026-004',
             'nama_siswa' => 'Fajar Nugroho',
             'tanggal_lahir' => '2013-02-10',
             'jenjang' => 'SMP',
@@ -322,9 +303,8 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $s5 = Student::create([
+        $s5 = Student::firstOrCreate(['nis' => 'RBA-2026-005'], [
             'user_id' => null,
-            'nis' => 'RBA-2026-005',
             'nama_siswa' => 'Daffa Alfarizi',
             'tanggal_lahir' => '2012-09-18',
             'jenjang' => 'SMP',
@@ -336,8 +316,7 @@ class DatabaseSeeder extends Seeder
             'status_aktif' => true,
         ]);
 
-        $enr1 = Enrollment::create([
-            'kode_pendaftaran' => 'REQ-202612-001',
+        $enr1 = Enrollment::firstOrCreate(['kode_pendaftaran' => 'REQ-202612-001'], [
             'student_id' => $s1->id,
             'program_id' => $progReguler->id,
             'study_class_id' => $clsRegSore->id,
@@ -356,8 +335,7 @@ class DatabaseSeeder extends Seeder
             'first_paid_at' => now()->subDays(16),
         ]);
 
-        $enr2 = Enrollment::create([
-            'kode_pendaftaran' => 'REQ-202612-002',
+        $enr2 = Enrollment::firstOrCreate(['kode_pendaftaran' => 'REQ-202612-002'], [
             'student_id' => $s2->id,
             'program_id' => $progPrivate->id,
             'study_class_id' => $clsPrivate->id,
@@ -374,8 +352,7 @@ class DatabaseSeeder extends Seeder
             'first_paid_at' => now()->subDays(12),
         ]);
 
-        $enr3 = Enrollment::create([
-            'kode_pendaftaran' => 'REQ-202612-003',
+        $enr3 = Enrollment::firstOrCreate(['kode_pendaftaran' => 'REQ-202612-003'], [
             'student_id' => $s3->id,
             'program_id' => $progBimba->id,
             'study_class_id' => $clsBimba->id,
@@ -392,8 +369,7 @@ class DatabaseSeeder extends Seeder
             'first_paid_at' => now()->subDays(10),
         ]);
 
-        $enr4 = Enrollment::create([
-            'kode_pendaftaran' => 'REQ-202612-004',
+        $enr4 = Enrollment::firstOrCreate(['kode_pendaftaran' => 'REQ-202612-004'], [
             'student_id' => $s4->id,
             'program_id' => $progReguler->id,
             'study_class_id' => $clsRegSore->id,
@@ -410,8 +386,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Pending request in Pemilik approval queue (no billing or seat deducted yet).
-        Enrollment::create([
-            'kode_pendaftaran' => 'REQ-202612-005',
+        Enrollment::firstOrCreate(['kode_pendaftaran' => 'REQ-202612-005'], [
             'student_id' => $s5->id,
             'program_id' => $progReguler->id,
             'study_class_id' => $clsRegSore->id,
@@ -424,13 +399,12 @@ class DatabaseSeeder extends Seeder
             'catatan_wali' => 'Mohon ditempatkan di kelas sore Senin & Kamis.',
         ]);
 
-        foreach ([$clsRegSore, $clsRegMalam, $clsPrivate, $clsOnline, $clsBimba, $clsHomeVisit] as $cls) {
+        foreach ([$clsRegSd, $clsRegSore, $clsRegMalam, $clsPrivate, $clsOnline, $clsBimba, $clsHomeVisit] as $cls) {
             $cls->syncRemainingQuota();
         }
 
         // Paid billing for Alya (current month, QRIS Midtrans)
-        $b1 = Billing::create([
-            'kode_tagihan' => 'INV-' . now()->format('Ym') . '-0001',
+        $b1 = Billing::firstOrCreate(['kode_tagihan' => 'INV-' . now()->format('Ym') . '-0001'], [
             'student_id' => $s1->id,
             'program_id' => $progReguler->id,
             'enrollment_id' => $enr1->id,
@@ -454,8 +428,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Unpaid next-month SPP for Alya (triggers monthly SPP pop-up and locks ONLY Alya, leaving Zidan open!)
-        Billing::create([
-            'kode_tagihan' => 'INV-' . now()->addMonth()->format('Ym') . '-0001',
+        Billing::firstOrCreate(['kode_tagihan' => 'INV-' . now()->addMonth()->format('Ym') . '-0001'], [
             'student_id' => $s1->id,
             'program_id' => $progReguler->id,
             'enrollment_id' => $enr1->id,
@@ -474,8 +447,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Paid billing for Zidan (0 unpaid -> Zidan can register a new program while Alya is locked!)
-        Billing::create([
-            'kode_tagihan' => 'INV-' . now()->format('Ym') . '-0002',
+        Billing::firstOrCreate(['kode_tagihan' => 'INV-' . now()->format('Ym') . '-0002'], [
             'student_id' => $s3->id,
             'program_id' => $progBimba->id,
             'enrollment_id' => $enr3->id,
@@ -499,8 +471,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Unpaid billing for Rafi (Family B, Transfer Bank proof under inspection; status stays strictly belum_lunas)
-        $bRafi = Billing::create([
-            'kode_tagihan' => 'INV-' . now()->format('Ym') . '-0003',
+        Billing::firstOrCreate(['kode_tagihan' => 'INV-' . now()->format('Ym') . '-0003'], [
             'student_id' => $s2->id,
             'program_id' => $progPrivate->id,
             'enrollment_id' => $enr2->id,
@@ -519,8 +490,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Paid billing for Fajar (Transfer Bank verified)
-        Billing::create([
-            'kode_tagihan' => 'INV-' . now()->format('Ym') . '-0004',
+        Billing::firstOrCreate(['kode_tagihan' => 'INV-' . now()->format('Ym') . '-0004'], [
             'student_id' => $s4->id,
             'program_id' => $progReguler->id,
             'enrollment_id' => $enr4->id,
@@ -544,10 +514,9 @@ class DatabaseSeeder extends Seeder
             'catatan' => 'Cocok mutasi BCA.',
         ]);
 
-        PaymentAttempt::create([
+        PaymentAttempt::firstOrCreate(['order_id' => 'RBA-QRIS-' . $b1->id . '-SEED'], [
             'billing_id' => $b1->id,
             'method' => 'qris_midtrans',
-            'order_id' => 'RBA-QRIS-' . $b1->id . '-SEED',
             'amount' => $b1->total_bayar,
             'status' => 'settlement',
             'provider_fee' => 3150,
@@ -555,49 +524,119 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Seed cash-basis expenses and 1 correction so Laba Bersih works immediately out of the box.
-        Expense::create([
-            'tanggal_bayar' => now()->startOfMonth()->addDays(5)->toDateString(),
-            'kategori' => 'honor',
-            'nominal' => 450000,
-            'uraian' => 'Honor tentor 6 sesi awal bulan (Pak Hendra & Bu Zul)',
-            'nama_tentor' => 'Pak Hendra',
-            'jumlah_sesi' => 6,
-            'tarif_per_sesi' => 75000,
-            'created_by' => $pemilik->id,
-        ]);
+        if (Expense::count() === 0) {
+            Expense::create([
+                'tanggal_bayar' => now()->startOfMonth()->addDays(5)->toDateString(),
+                'kategori' => 'honor',
+                'nominal' => 450000,
+                'uraian' => 'Honor tentor 6 sesi awal bulan (Pak Hendra & Bu Zul)',
+                'nama_tentor' => 'Pak Hendra',
+                'jumlah_sesi' => 6,
+                'tarif_per_sesi' => 75000,
+                'created_by' => $pemilik->id,
+            ]);
 
-        Expense::create([
-            'tanggal_bayar' => now()->startOfMonth()->addDays(2)->toDateString(),
-            'kategori' => 'listrik',
-            'nominal' => 150000,
-            'uraian' => 'Listrik & internet operasional ruang belajar RBA',
-            'created_by' => $pemilik->id,
-        ]);
+            Expense::create([
+                'tanggal_bayar' => now()->startOfMonth()->addDays(2)->toDateString(),
+                'kategori' => 'listrik',
+                'nominal' => 150000,
+                'uraian' => 'Listrik & internet operasional ruang belajar RBA',
+                'created_by' => $pemilik->id,
+            ]);
+        }
 
-        CashCorrection::create([
-            'billing_id' => $b1->id,
-            'tanggal_koreksi' => now()->startOfMonth()->addDays(3)->toDateString(),
-            'nominal' => 25000,
-            'alasan' => 'Pengembalian selisih modul edisi cetak sebelumnya',
-            'created_by' => $pemilik->id,
-        ]);
+        if (CashCorrection::count() === 0) {
+            CashCorrection::create([
+                'billing_id' => $b1->id,
+                'tanggal_koreksi' => now()->startOfMonth()->addDays(3)->toDateString(),
+                'nominal' => 25000,
+                'alasan' => 'Pengembalian selisih modul edisi cetak sebelumnya',
+                'created_by' => $pemilik->id,
+            ]);
+        }
 
-        EmailLog::create([
-            'event_key' => 'payment_settled',
-            'recipient_email' => $wali1->email,
-            'recipient_user_id' => $wali1->id,
-            'subject' => 'Kuitansi Pembayaran Lunas ' . $b1->receipt_number,
-            'body_summary' => 'Pembayaran QRIS Midtrans untuk Alya Zahra Putri sebesar Rp 450.000 terkonfirmasi Lunas.',
-            'status' => 'sent',
-            'attempts' => 1,
-            'sent_at' => $b1->paid_at,
-        ]);
+        if (EmailLog::count() === 0) {
+            EmailLog::create([
+                'event_key' => 'payment_settled',
+                'recipient_email' => $wali1->email,
+                'recipient_user_id' => $wali1->id,
+                'subject' => 'Kuitansi Pembayaran Lunas ' . $b1->receipt_number,
+                'body_summary' => 'Pembayaran QRIS Midtrans untuk Alya Zahra Putri sebesar Rp 450.000 terkonfirmasi Lunas.',
+                'status' => 'sent',
+                'attempts' => 1,
+                'sent_at' => $b1->paid_at,
+            ]);
+        }
 
         $this->call(V3DemoSeeder::class);
     }
 
+    private function seedUser(string $email, array $attributes): User
+    {
+        $user = User::firstOrCreate(['email' => $email], $attributes);
+
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return $user;
+    }
+
+    private function seedProgram(string $jenisProgram, array $attributes): Program
+    {
+        $program = Program::firstOrCreate(['jenis_program' => $jenisProgram], $attributes);
+
+        $updates = [];
+        if (!$program->status_aktif) {
+            $updates['status_aktif'] = true;
+        }
+        if ($jenisProgram === 'Home Visit') {
+            if ($program->tarif_min === null) {
+                $updates['tarif_min'] = 120000;
+            }
+            if ($program->tarif_max === null) {
+                $updates['tarif_max'] = 175000;
+            }
+            if (!$program->butuh_penawaran) {
+                $updates['butuh_penawaran'] = true;
+            }
+            if (!$program->butuh_alamat) {
+                $updates['butuh_alamat'] = true;
+            }
+        }
+        if (!empty($updates)) {
+            $program->update($updates);
+        }
+
+        return $program;
+    }
+
+    private function seedStudyClass(string $namaKelas, array $attributes): StudyClass
+    {
+        $class = StudyClass::firstOrCreate(['nama_kelas' => $namaKelas], $attributes);
+
+        $updates = [];
+        if ($class->status_terbit !== 'dibuka') {
+            $updates['status_terbit'] = 'dibuka';
+        }
+        foreach (['periode_bulan', 'jam_mulai', 'jam_selesai', 'moda', 'ruang', 'jenjang'] as $field) {
+            if (empty($class->{$field}) && !empty($attributes[$field])) {
+                $updates[$field] = $attributes[$field];
+            }
+        }
+        if (!empty($updates)) {
+            $class->update($updates);
+        }
+
+        return $class;
+    }
+
     private function seedSessions(StudyClass $class, array $weekdays, string $subject, int $count): void
     {
+        if ($class->sessions()->count() > 0) {
+            return;
+        }
+
         $cursor = now()->addDays(2)->startOfDay();
         $created = 0;
 
