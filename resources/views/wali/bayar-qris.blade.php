@@ -82,6 +82,15 @@
                 </form>
             @endif
         </div>
+
+        @if(!empty($isMidtransSandboxKey))
+            <div style="margin-top: 14px; background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--rba-text-heading); line-height: 1.55;">
+                <strong>Mode Midtrans Sandbox Aktif.</strong>
+                Uji pembayaran menggunakan
+                <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener" style="color: var(--rba-brand-primary); font-weight: 700; text-decoration: underline;">Simulator QRIS Midtrans Sandbox</a>,
+                lalu klik tombol <strong>Periksa Status Pembayaran</strong> di atas setelah selesai membayar.
+            </div>
+        @endif
     </div>
 
     <div class="card">

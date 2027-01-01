@@ -79,7 +79,7 @@ class MidtransQrisService
                     $qrisPayload = $json['qr_string'] ?? $qrisPayload;
                     $actions = $json['actions'] ?? [];
                     foreach ($actions as $act) {
-                        if (($act['name'] ?? '') === 'generate-qr-code' && !empty($act['url'])) {
+                        if (in_array($act['name'] ?? '', ['generate-qr-code', 'generate-qr-code-v2'], true) && !empty($act['url'])) {
                             $qrisUrl = $act['url'];
                         }
                     }

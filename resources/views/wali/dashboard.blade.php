@@ -65,8 +65,9 @@
 @else
     @php
         $selectedUnpaid = $selectedBillings->where('status', 'belum_lunas')->first();
-        $approvedBill = $latestEnrollment && $latestEnrollment->status === 'disetujui'
-            ? $latestEnrollment->billings->where('jenis_tagihan', 'pendaftaran_awal')->where('status', 'belum_lunas')->whereNull('cancelled_at')->first()
+        $bannerEnrollment = $approvedEnrollment ?? ($latestEnrollment && $latestEnrollment->status === 'disetujui' ? $latestEnrollment : null);
+        $approvedBill = $bannerEnrollment
+            ? $bannerEnrollment->billings->where('jenis_tagihan', 'pendaftaran_awal')->where('status', 'belum_lunas')->whereNull('cancelled_at')->first()
             : null;
     @endphp
 
@@ -75,12 +76,12 @@
             @if($approvedBill)
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
                     <span class="badge badge-lunas">Kelas Disetujui Pemilik</span>
-                    @if($latestEnrollment->reserved_until)
-                        <span class="badge badge-belum_lunas">Batas Reservasi: {{ $latestEnrollment->reserved_until->translatedFormat('d M Y · H.i') }} WIB</span>
+                    @if($bannerEnrollment->reserved_until)
+                        <span class="badge badge-belum_lunas">Batas Reservasi: {{ $bannerEnrollment->reserved_until->translatedFormat('d M Y · H.i') }} WIB</span>
                     @endif
                 </div>
                 <h1 class="page-title" style="font-size: 22px;">
-                    {{ $latestEnrollment->studyClass->nama_kelas ?? $latestEnrollment->program->nama_program }} untuk {{ $selectedStudent->nama_siswa }} Siap Dibayar (Rp {{ number_format($approvedBill->total_bayar, 0, ',', '.') }})
+                    {{ $bannerEnrollment->studyClass->nama_kelas ?? $bannerEnrollment->program->nama_program }} untuk {{ $selectedStudent->nama_siswa }} Siap Dibayar (Rp {{ number_format($approvedBill->total_bayar, 0, ',', '.') }})
                 </h1>
                 <p class="page-sub" style="color: var(--rba-text-primary); margin-top: 6px;">
                     Pengajuan program baru untuk {{ $selectedStudent->nama_siswa }} terkunci sementara sampai tagihan ini Lunas. Saudara dalam akun yang sama tetap bisa mendaftar.
@@ -357,11 +358,17 @@
                         {{ $st->nama_siswa }} ({{ $st->jenjang }})
                     </div>
                     @foreach($bills as $sb)
+                        @php
+                            $sbPeriode = $sb->periode_bulan;
+                            if ($sb->periode_bulan && preg_match('/^\d{4}-\d{2}$/', $sb->periode_bulan)) {
+                                $sbPeriode = \Carbon\Carbon::createFromFormat('Y-m', $sb->periode_bulan)->translatedFormat('F Y');
+                            }
+                        @endphp
                         <div style="background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px;">
                             <div>
                                 <div style="font-size: 13px; font-weight: 700; color: var(--rba-text-primary);">{{ $sb->program->nama_program }} · {{ $sb->kode_tagihan }}</div>
                                 <div style="font-size: 12px; color: var(--rba-text-muted);">
-                                    Periode {{ $sb->periode_bulan }}
+                                    Periode {{ $sbPeriode }}
                                     @if($sb->jatuh_tempo) &middot; Batas bayar {{ $sb->jatuh_tempo->translatedFormat('d M Y') }} @endif
                                 </div>
                             </div>

@@ -159,6 +159,43 @@
         <span class="badge badge-info">{{ $emailLogs->count() }} log terakhir</span>
     </div>
 
+    <div class="grid-2" style="margin-bottom: 16px;" aria-label="Status Integrasi Email dan Midtrans">
+        <div style="background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 12px; padding: 12px 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                <strong class="text-navy" style="font-size: 13px;">Pengiriman Email</strong>
+                @if($mailLive)
+                    <span class="badge badge-lunas">SMTP Aktif ({{ strtoupper($mailMailer) }})</span>
+                @else
+                    <span class="badge badge-belum_lunas">Mode Log Server ({{ strtoupper($mailMailer) }})</span>
+                @endif
+            </div>
+            <p style="font-size: 12px; color: var(--rba-text-muted); line-height: 1.5;">
+                @if($mailLive)
+                    Notifikasi email dikirim langsung melalui mailer {{ strtoupper($mailMailer) }}.
+                @else
+                    Atur variabel MAIL_MAILER=smtp beserta kredensial SMTP di Railway agar email masuk ke kotak masuk Gmail.
+                @endif
+            </p>
+        </div>
+        <div style="background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 12px; padding: 12px 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                <strong class="text-navy" style="font-size: 13px;">Pembayaran QRIS Midtrans</strong>
+                @if($midtransLive)
+                    <span class="badge badge-lunas">{{ $midtransProduction ? 'Midtrans Produksi Aktif' : 'Midtrans Sandbox Aktif' }}</span>
+                @else
+                    <span class="badge badge-belum_lunas">Mode Simulasi Lokal</span>
+                @endif
+            </div>
+            <p style="font-size: 12px; color: var(--rba-text-muted); line-height: 1.5;">
+                @if($midtransLive)
+                    QRIS terhubung ke API Midtrans ({{ $midtransProduction ? 'Produksi' : 'Sandbox' }}).
+                @else
+                    Atur MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY di Railway untuk mengaktifkan QRIS Midtrans resmi.
+                @endif
+            </p>
+        </div>
+    </div>
+
     <div class="table-wrap" style="box-shadow: none;">
         <table>
             <thead>

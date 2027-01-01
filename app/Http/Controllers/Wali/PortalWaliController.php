@@ -86,6 +86,28 @@ class PortalWaliController extends Controller
             ? $selectedStudent->enrollments()->with(['program', 'studyClass', 'offeredStudyClass', 'billings'])->latest()->first()
             : null;
 
+        $approvedEnrollment = null;
+        if ($selectedStudent) {
+            $studentApprovedEnrollments = $selectedStudent->enrollments()
+                ->with(['program', 'studyClass', 'billings'])
+                ->where('status', 'disetujui')
+                ->latest('decided_at')
+                ->get();
+
+            foreach ($studentApprovedEnrollments as $candEnr) {
+                $hasUnpaidInitial = $candEnr->billings
+                    ->where('jenis_tagihan', 'pendaftaran_awal')
+                    ->where('status', 'belum_lunas')
+                    ->whereNull('cancelled_at')
+                    ->isNotEmpty();
+
+                if ($hasUnpaidInitial) {
+                    $approvedEnrollment = $candEnr;
+                    break;
+                }
+            }
+        }
+
         // Priority 1: newly approved class pop-up (FR-12, Revisi #5).
         $approvalPopup = null;
         $approvedEnrollments = Enrollment::with(['student', 'program', 'studyClass.sessions', 'billings'])
@@ -181,6 +203,7 @@ class PortalWaliController extends Controller
             'selectedBillings',
             'upcomingSessions',
             'latestEnrollment',
+            'approvedEnrollment',
             'approvalPopup',
             'sppPopupGroups',
             'unpaidByStudent',
@@ -669,7 +692,7 @@ class PortalWaliController extends Controller
     public function showQris(Billing $billing)
     {
         $this->authorizeBillingOwner($billing);
-        $billing->load(['student', 'program', 'enrollment.studyClass.sessions']);
+        $billing->load(['student.wali', 'program', 'enrollment.studyClass.sessions']);
 
         if ($billing->isLunas()) {
             return redirect()->route('wali.tagihan.receipt', $billing);
@@ -688,8 +711,9 @@ class PortalWaliController extends Controller
         $attempt = $this->midtransService->getOrCreateActiveQris($billing);
         $qrSvg = $this->midtransService->renderQrSvg($attempt->qris_payload ?: $attempt->order_id);
         $isSandboxMode = !$this->midtransService->isLiveConfigured();
+        $isMidtransSandboxKey = $this->midtransService->isLiveConfigured() && !config('services.midtrans.is_production');
 
-        return view('wali.bayar-qris', compact('billing', 'attempt', 'qrSvg', 'isSandboxMode'));
+        return view('wali.bayar-qris', compact('billing', 'attempt', 'qrSvg', 'isSandboxMode', 'isMidtransSandboxKey'));
     }
 
     public function checkQrisStatus(Billing $billing)

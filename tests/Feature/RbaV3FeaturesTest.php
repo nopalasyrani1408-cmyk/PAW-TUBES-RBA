@@ -420,4 +420,105 @@ class RbaV3FeaturesTest extends TestCase
         $this->assertNotEmpty($paid->fresh()->receipt_number);
         $this->assertSame('transfer_bank', $paid->fresh()->payment_method);
     }
+
+    public function test_branded_403_approval_banner_spp_popup_and_integration_status(): void
+    {
+        $pemilik = User::where('email', 'pemilik@rba.com')->firstOrFail();
+        $wali1 = User::where('email', 'wali1@rba.com')->firstOrFail();
+        $wali2 = User::where('email', 'wali2@rba.com')->firstOrFail();
+
+        // Pemilik accessing Wali routes gets branded HTTP 403 role-switch guide (no em dashes).
+        foreach (['wali.daftar', 'wali.dashboard'] as $routeName) {
+            $this->actingAs($pemilik)->get(route($routeName))
+                ->assertForbidden()
+                ->assertSee('Halaman Tidak Sesuai Peran Aktif')
+                ->assertSee('Keluar & Ganti Akun')
+                ->assertDontSee('—');
+        }
+
+        // Wali1 with an approved enrollment & unpaid initial billing keeps seeing the persistent approval banner
+        // even after a newer cancelled enrollment exists and the approval pop-up is dismissed.
+        $zidan = Student::where('nama_siswa', 'Zidan Al-Fatih')->firstOrFail();
+        $prog = Program::where('jenis_program', 'Bimba')->firstOrFail();
+        $cls = StudyClass::where('program_id', $prog->id)->firstOrFail();
+
+        $approved = Enrollment::create([
+            'kode_pendaftaran' => 'REQ-202702-881',
+            'student_id' => $zidan->id,
+            'program_id' => $prog->id,
+            'study_class_id' => $cls->id,
+            'initial_study_class_id' => $cls->id,
+            'tanggal_daftar' => now()->toDateString(),
+            'periode_bulan' => '2027-02',
+            'tarif_disetujui' => 300000,
+            'status' => 'disetujui',
+            'decided_by' => $pemilik->id,
+            'decided_at' => now()->subHour(),
+            'reserved_until' => now()->addHours(20),
+            'approval_popup_dismissed_at' => now()->subMinutes(10),
+        ]);
+
+        Billing::create([
+            'kode_tagihan' => 'INV-202702-8810',
+            'student_id' => $zidan->id,
+            'program_id' => $prog->id,
+            'enrollment_id' => $approved->id,
+            'created_by' => $pemilik->id,
+            'periode_bulan' => '2027-02',
+            'jenis_tagihan' => 'pendaftaran_awal',
+            'tanggal_terbit' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDay()->toDateString(),
+            'harga_program' => 300000,
+            'biaya_modul' => 0,
+            'diskon' => 0,
+            'total_bayar' => 300000,
+            'status' => 'belum_lunas',
+            'payment_process_status' => 'belum_bayar',
+        ]);
+
+        Enrollment::create([
+            'kode_pendaftaran' => 'REQ-202702-882',
+            'student_id' => $zidan->id,
+            'program_id' => $prog->id,
+            'study_class_id' => $cls->id,
+            'initial_study_class_id' => $cls->id,
+            'tanggal_daftar' => now()->toDateString(),
+            'periode_bulan' => '2027-03',
+            'tarif_disetujui' => 300000,
+            'status' => 'dibatalkan',
+            'created_at' => now()->addMinutes(5),
+            'updated_at' => now()->addMinutes(5),
+        ]);
+
+        $this->actingAs($wali1)->get(route('wali.dashboard', ['student_id' => $zidan->id]))
+            ->assertOk()
+            ->assertSee('Kelas Disetujui Pemilik')
+            ->assertSee('Bayar Sekarang');
+
+        // Wali2 sees monthly SPP pop-up with Indonesian formatted period and can dismiss cleanly without 403.
+        $rafiBill = Billing::whereHas('student', fn ($q) => $q->where('user_id', $wali2->id))
+            ->where('status', 'belum_lunas')
+            ->firstOrFail();
+        $rafiBill->update([
+            'jenis_tagihan' => 'spp_bulanan',
+            'periode_bulan' => '2026-12',
+            'spp_popup_dismissed_on' => null,
+        ]);
+
+        $this->actingAs($wali2)->get(route('wali.dashboard'))
+            ->assertOk()
+            ->assertSee('Tagihan SPP Aktif Keluarga')
+            ->assertSee('Desember 2026');
+
+        $this->actingAs($wali2)->post(route('wali.popup.spp.dismiss'))
+            ->assertRedirect();
+
+        // Pemilik settings shows Mail and Midtrans live status indicators cleanly.
+        $this->actingAs($pemilik)->get(route('pemilik.settings.index'))
+            ->assertOk()
+            ->assertSee('Status Integrasi Email dan Midtrans')
+            ->assertSee('Pengiriman Email')
+            ->assertSee('Pembayaran QRIS Midtrans')
+            ->assertDontSee('—');
+    }
 }

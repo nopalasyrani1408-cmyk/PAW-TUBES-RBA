@@ -35,6 +35,11 @@ class SettingController extends Controller
         $announcements = Announcement::with('creator')->orderByDesc('is_pinned')->latest()->get();
         $testimonials = Testimonial::with(['user', 'student'])->latest()->get();
 
+        $mailMailer = (string) config('mail.default', 'log');
+        $mailLive = !in_array($mailMailer, ['log', 'array'], true);
+        $midtransLive = trim((string) config('services.midtrans.server_key')) !== '';
+        $midtransProduction = (bool) config('services.midtrans.is_production', false);
+
         return view('pemilik.settings.index', compact(
             'rbaName',
             'rbaAddress',
@@ -47,7 +52,11 @@ class SettingController extends Controller
             'auditLogs',
             'promoCodes',
             'announcements',
-            'testimonials'
+            'testimonials',
+            'mailMailer',
+            'mailLive',
+            'midtransLive',
+            'midtransProduction'
         ));
     }
 

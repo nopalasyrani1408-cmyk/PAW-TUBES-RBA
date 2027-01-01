@@ -517,17 +517,19 @@ class RbaFlowTest extends TestCase
             'periode_bulan' => $targetPeriod,
         ]);
 
-        // U19: Cross-month H-5 reminder (due 2027-02-01 triggers on 2027-01-27).
+        // U19: Cross-month H-5 reminder (due on the 1st of a future month triggers 5 days prior).
         $alya = Student::where('nama_siswa', 'Alya Zahra Putri')->firstOrFail();
+        $crossDue = now()->addMonths(4)->startOfMonth();
+        $crossPeriod = $crossDue->format('Y-m');
         $crossMonthSpp = Billing::create([
-            'kode_tagihan' => 'INV-202702-9901',
+            'kode_tagihan' => 'INV-' . $crossDue->format('Ym') . '-9901',
             'student_id' => $alya->id,
             'program_id' => Program::firstOrFail()->id,
             'created_by' => $pemilik->id,
-            'periode_bulan' => '2027-02',
+            'periode_bulan' => $crossPeriod,
             'jenis_tagihan' => 'spp_bulanan',
-            'tanggal_terbit' => '2027-01-20',
-            'jatuh_tempo' => '2027-02-01',
+            'tanggal_terbit' => $crossDue->copy()->subDays(12)->toDateString(),
+            'jatuh_tempo' => $crossDue->toDateString(),
             'harga_program' => 400000,
             'biaya_modul' => 0,
             'diskon' => 0,
@@ -536,7 +538,7 @@ class RbaFlowTest extends TestCase
             'payment_process_status' => 'belum_bayar',
         ]);
 
-        $sent = $sppService->sendH5Reminders(Carbon::parse('2027-01-27'));
+        $sent = $sppService->sendH5Reminders($crossDue->copy()->subDays(5));
         $this->assertSame(1, $sent);
         $this->assertNotNull($crossMonthSpp->fresh()->spp_reminder_h5_sent_at);
 
