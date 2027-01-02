@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\RbaNotificationMail;
 use App\Models\EmailLog;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 class EmailNotificationService
@@ -51,13 +52,14 @@ class EmailNotificationService
                 throw new \RuntimeException('Alamat email penerima tidak valid atau gagal dijangkau.');
             }
 
-            Mail::to($normalizedEmail)->send(new RbaNotificationMail(
-                mailSubject: $subject,
+            $this->deliver(
+                toEmail: $normalizedEmail,
+                subject: $subject,
                 bodySummary: $bodySummary,
                 actionUrl: $actionUrl,
                 actionLabel: $actionLabel,
                 recipientName: $recipientUser?->name
-            ));
+            );
         } catch (\Throwable $e) {
             $log->update([
                 'status' => 'failed',
@@ -95,13 +97,14 @@ class EmailNotificationService
                 throw new \RuntimeException('Format alamat email tidak valid.');
             }
 
-            Mail::to($targetEmail)->send(new RbaNotificationMail(
-                mailSubject: $log->subject,
+            $this->deliver(
+                toEmail: $targetEmail,
+                subject: $log->subject,
                 bodySummary: $log->body_summary,
                 actionUrl: $log->action_url,
                 actionLabel: $log->action_label,
                 recipientName: $log->recipient?->name
-            ));
+            );
 
             $log->status = 'sent';
             $log->error_message = null;
@@ -114,5 +117,58 @@ class EmailNotificationService
         $log->save();
 
         return $log->fresh();
+    }
+
+    private function deliver(
+        string $toEmail,
+        string $subject,
+        string $bodySummary,
+        ?string $actionUrl,
+        ?string $actionLabel,
+        ?string $recipientName
+    ): void {
+        $brevoKey = trim((string) config('services.brevo.api_key', ''));
+
+        if ($brevoKey !== '') {
+            $html = view('emails.rba-notification', [
+                'mailSubject' => $subject,
+                'bodySummary' => $bodySummary,
+                'actionUrl' => $actionUrl,
+                'actionLabel' => $actionLabel,
+                'recipientName' => $recipientName,
+            ])->render();
+
+            $response = Http::withHeaders([
+                'api-key' => $brevoKey,
+                'accept' => 'application/json',
+            ])->timeout(10)->post('https://api.brevo.com/v3/smtp/email', [
+                'sender' => [
+                    'name' => (string) config('mail.from.name', 'Rumah Belajar Anakku'),
+                    'email' => (string) config('mail.from.address', 'halo@rumahbelajaranakku.id'),
+                ],
+                'to' => [
+                    [
+                        'email' => $toEmail,
+                        'name' => $recipientName ?: $toEmail,
+                    ],
+                ],
+                'subject' => $subject,
+                'htmlContent' => $html,
+            ]);
+
+            if ($response->failed()) {
+                throw new \RuntimeException('Gagal mengirim via Brevo (' . $response->status() . '): ' . substr($response->body(), 0, 200));
+            }
+
+            return;
+        }
+
+        Mail::to($toEmail)->send(new RbaNotificationMail(
+            mailSubject: $subject,
+            bodySummary: $bodySummary,
+            actionUrl: $actionUrl,
+            actionLabel: $actionLabel,
+            recipientName: $recipientName
+        ));
     }
 }

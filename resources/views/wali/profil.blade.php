@@ -258,7 +258,7 @@
                 <div style="font-size: 12px; color: var(--rba-text-muted);">{{ $log->created_at->translatedFormat('d M Y · H.i') }} WIB &middot; {{ $log->recipient_email }}</div>
             </div>
             <span class="badge {{ $log->status === 'sent' ? 'badge-lunas' : 'badge-ditolak' }}">
-                {{ $log->status === 'sent' ? (in_array(config('mail.default'), ['log', 'array'], true) ? 'Mode Uji' : 'Terkirim') : 'Gagal' }}
+                {{ $log->status === 'sent' ? ((trim((string) config('services.brevo.api_key', '')) !== '' || !in_array(config('mail.default'), ['log', 'array'], true)) ? 'Terkirim' : 'Mode Uji') : 'Gagal' }}
             </span>
         </div>
     @empty

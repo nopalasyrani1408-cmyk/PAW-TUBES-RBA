@@ -6,9 +6,11 @@ use App\Models\Program;
 use App\Models\Student;
 use App\Models\StudyClass;
 use App\Models\User;
+use App\Services\EmailNotificationService;
 use App\Support\RbaPeriod;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -176,5 +178,40 @@ class AuditP2PortalAndJourneysTest extends TestCase
                 'total_akhir' => 1140000,
                 'promo_status' => 'invalid',
             ]);
+    }
+
+    public function test_smtp_timeout_is_bounded_and_brevo_http_api_delivers_and_handles_failure(): void
+    {
+        $this->assertSame(8, config('mail.mailers.smtp.timeout'));
+
+        config([
+            'services.brevo.api_key' => 'xkeysib-test-key',
+            'mail.from.address' => 'admin@gmail.com',
+            'mail.from.name' => 'Rumah Belajar Anakku',
+        ]);
+
+        Http::fake([
+            'https://api.brevo.com/v3/smtp/email' => Http::sequence()
+                ->push(['messageId' => '<ok@brevo>'], 201)
+                ->push(['message' => 'server error'], 500),
+        ]);
+
+        $service = app(EmailNotificationService::class);
+        $okLog = $service->send(
+            eventKey: 'test_brevo_ok',
+            recipientEmail: 'rekan@gmail.com',
+            subject: 'Tes Brevo Berhasil',
+            bodySummary: 'Isi pesan uji melalui Brevo HTTPS API.'
+        );
+        $this->assertSame('sent', $okLog->status);
+
+        $failLog = $service->send(
+            eventKey: 'test_brevo_fail',
+            recipientEmail: 'rekan@gmail.com',
+            subject: 'Tes Brevo Gagal',
+            bodySummary: 'Isi pesan uji gagal.'
+        );
+        $this->assertSame('failed', $failLog->status);
+        $this->assertStringContainsString('500', (string) $failLog->error_message);
     }
 }
