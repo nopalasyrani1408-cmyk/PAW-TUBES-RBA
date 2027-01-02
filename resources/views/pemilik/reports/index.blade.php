@@ -10,7 +10,7 @@
     <div class="header-actions">
         <a href="{{ route('pemilik.billings.spp.preview') }}" class="btn btn-primary">+ Terbitkan SPP</a>
         <a href="{{ route('pemilik.reports.csv', request()->query()) }}" class="btn btn-navy">Export CSV</a>
-        <a href="{{ route('pemilik.reports.pdf', request()->query()) }}" class="btn btn-outline">Export PDF</a>
+        <a href="{{ route('pemilik.reports.pdf', request()->query()) }}" target="_blank" rel="noopener" class="btn btn-outline">Cetak / Simpan PDF</a>
     </div>
 </div>
 

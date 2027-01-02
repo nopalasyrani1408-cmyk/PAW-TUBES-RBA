@@ -19,14 +19,24 @@ class Enrollment extends Model
         'initial_study_class_id',
         'offered_study_class_id',
         'offered_tarif',
+        'offered_periode_bulan',
         'offered_note',
+        'offer_version',
+        'offer_accepted_version',
         'tanggal_daftar',
         'jalur_pendaftaran',
         'diusulkan_oleh',
         'periode_bulan',
         'paket_bulan',
+        'jumlah_kunjungan',
         'promo_code',
+        'promo_code_id',
         'diskon_disetujui',
+        'diskon_paket',
+        'diskon_saudara',
+        'diskon_promo',
+        'referral_credit_used',
+        'promo_released_at',
         'tarif_disetujui',
         'pilih_modul',
         'biaya_modul_disetujui',
@@ -50,6 +60,7 @@ class Enrollment extends Model
             'decided_at' => 'datetime',
             'reserved_until' => 'datetime',
             'approval_popup_dismissed_at' => 'datetime',
+            'promo_released_at' => 'datetime',
             'first_paid_at' => 'datetime',
             'berhenti_at' => 'date',
         ];
@@ -93,6 +104,15 @@ class Enrollment extends Model
     public function billings(): HasMany
     {
         return $this->hasMany(Billing::class);
+    }
+
+    public function isReservationExpired(?\Carbon\CarbonInterface $at = null): bool
+    {
+        if ($this->status !== 'disetujui' || $this->reserved_until === null) {
+            return false;
+        }
+
+        return ($at ?? now())->gt($this->reserved_until);
     }
 
     public function statusLabel(): string

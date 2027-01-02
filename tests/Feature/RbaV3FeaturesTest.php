@@ -89,12 +89,30 @@ class RbaV3FeaturesTest extends TestCase
         ])->assertSessionHas('success');
         $this->assertDatabaseHas('trial_requests', ['nama_anak' => 'Dafa Pratama', 'status' => 'menunggu']);
 
-        // Waitlist submission by wali for a full class.
+        // Waitlist submission rejects mismatched jenjang (Bimba -> SMA class).
         $this->actingAs($wali1)->post(route('wali.waitlist.store'), [
             'student_id' => $zidan->id,
             'study_class_id' => $fullClass->id,
+        ])->assertSessionHas('error');
+        $this->assertDatabaseMissing('class_waitlists', ['student_id' => $zidan->id, 'study_class_id' => $fullClass->id]);
+
+        // Waitlist submission succeeds for an eligible SMA student on a full SMA class.
+        $smaStudent = Student::create([
+            'user_id' => $wali1->id,
+            'nis' => 'RBA-WLT-001',
+            'nama_siswa' => 'Kakak Uji Waitlist',
+            'tanggal_lahir' => '2009-04-12',
+            'jenjang' => 'SMA',
+            'nama_ortu' => $wali1->name,
+            'no_wa_ortu' => '081310001001',
+            'tanggal_gajian_ortu' => '1',
+            'status_aktif' => true,
+        ]);
+        $this->actingAs($wali1)->post(route('wali.waitlist.store'), [
+            'student_id' => $smaStudent->id,
+            'study_class_id' => $fullClass->id,
         ])->assertSessionHas('success');
-        $this->assertDatabaseHas('class_waitlists', ['student_id' => $zidan->id, 'study_class_id' => $fullClass->id]);
+        $this->assertDatabaseHas('class_waitlists', ['student_id' => $smaStudent->id, 'study_class_id' => $fullClass->id]);
 
         // Public QR receipt verification shows LUNAS and masks student full name.
         $paid = Billing::where('status', 'lunas')->whereNotNull('receipt_number')->firstOrFail();

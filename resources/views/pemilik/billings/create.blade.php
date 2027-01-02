@@ -41,6 +41,21 @@
             <input type="month" id="periodeBulan" name="periode_bulan" value="{{ old('periode_bulan', now()->format('Y-m')) }}" required>
         </div>
 
+        @if(!empty($activeEnrollments) && $activeEnrollments->isNotEmpty())
+            <div class="form-group">
+                <label for="enrollmentSelect">Tautkan Kepesertaan Aktif (Opsional)</label>
+                <select id="enrollmentSelect" name="enrollment_id">
+                    <option value="">Otomatis cocokkan (bila tunggal dan aktif)</option>
+                    @foreach($activeEnrollments as $ae)
+                        <option value="{{ $ae->id }}" {{ old('enrollment_id') == $ae->id ? 'selected' : '' }}>
+                            {{ $ae->kode_pendaftaran }} · {{ $ae->student->nama_siswa ?? '-' }} · {{ $ae->program->nama_program ?? '-' }} ({{ $ae->studyClass->nama_kelas ?? '-' }})
+                        </option>
+                    @endforeach
+                </select>
+                <span class="helper-text">Wajib dipilih jika siswa memiliki lebih dari satu kepesertaan aktif pada program yang sama.</span>
+            </div>
+        @endif
+
         <div class="grid-2" style="margin-bottom: 0;">
             <div class="form-group">
                 <label for="biaya_modul">Biaya Modul Tambahan (Rp)</label>

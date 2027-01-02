@@ -4,116 +4,113 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\Billing;
-use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\AtomicCodeGenerator;
+use App\Support\RbaPeriod;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class SppGenerationService
 {
     public function __construct(
-        private EnrollmentEligibilityService $eligibilityService,
+        private BillingObligationService $obligationService,
         private EmailNotificationService $emailService
     ) {}
 
     public function preview(string $periodeBulan): array
     {
-        $enrollments = Enrollment::with(['student.wali', 'program', 'studyClass'])
-            ->whereIn('status', ['aktif', 'berhenti'])
-            ->get();
-
-        $eligible = [];
-        $skipped = [];
-
-        foreach ($enrollments as $enr) {
-            if ($enr->status === 'berhenti' || !$enr->student?->status_aktif || $enr->student?->berhenti_at !== null) {
-                $skipped[] = [
-                    'enrollment' => $enr,
-                    'reason' => 'Siswa berhenti / nonaktif',
-                ];
-                continue;
-            }
-
-            if ($enr->program?->satuan_tarif === 'per_pertemuan') {
-                $skipped[] = [
-                    'enrollment' => $enr,
-                    'reason' => 'Layanan per sesi (Home Visit), ditagih per kesepakatan sesi',
-                ];
-                continue;
-            }
-
-            $alreadyBilled = Billing::where('enrollment_id', $enr->id)
-                ->where('periode_bulan', $periodeBulan)
-                ->whereNull('cancelled_at')
-                ->exists();
-
-            if ($alreadyBilled) {
-                $skipped[] = [
-                    'enrollment' => $enr,
-                    'reason' => 'Sudah ditagih pada periode ini (pendaftaran awal / SPP terbit)',
-                ];
-                continue;
-            }
-
-            $tarif = (int) ($enr->tarif_disetujui ?: $enr->program->tarif);
-            $payDay = (int) ($enr->student->tanggal_gajian_ortu ?: 1);
-            $periodDate = Carbon::createFromFormat('Y-m', $periodeBulan)->startOfMonth();
-            $dueDate = $periodDate->copy()->day(min($payDay, $periodDate->daysInMonth));
-
-            $eligible[] = [
-                'enrollment' => $enr,
-                'tarif' => $tarif,
-                'jatuh_tempo' => $dueDate,
-            ];
-        }
+        $eval = $this->obligationService->evaluatePeriod($periodeBulan);
 
         return [
-            'periode_bulan' => $periodeBulan,
-            'eligible' => $eligible,
-            'skipped' => $skipped,
-            'estimated_total' => collect($eligible)->sum('tarif'),
+            'periode_bulan' => $eval['periode_bulan'],
+            'eligible' => $eval['siap_terbit'],
+            'skipped' => array_merge($eval['sudah_tercakup'], $eval['tidak_berlaku']),
+            'sudah_tercakup' => $eval['sudah_tercakup'],
+            'tidak_berlaku' => $eval['tidak_berlaku'],
+            'needs_review' => $eval['perlu_tinjauan'],
+            'counts' => $eval['counts'],
+            'subtotals' => $eval['subtotals'],
+            'estimated_total' => $eval['subtotals']['siap_terbit'],
+            'snapshot_hash' => $eval['snapshot_hash'],
         ];
     }
 
-    public function publish(string $periodeBulan, User $actor): array
+    public function publish(string $periodeBulan, User $actor, ?string $expectedSnapshotHash = null): array
     {
         $preview = $this->preview($periodeBulan);
+
+        if ($expectedSnapshotHash !== null && $expectedSnapshotHash !== '' && !hash_equals($preview['snapshot_hash'], $expectedSnapshotHash)) {
+            return [
+                'ok' => false,
+                'stale_preview' => true,
+                'created_count' => 0,
+                'skipped_count' => count($preview['skipped']),
+                'review_count' => count($preview['needs_review']),
+                'created' => [],
+                'message' => 'Daftar pratinjau berubah sejak terakhir dimuat. Muat ulang pratinjau sebelum menerbitkan SPP.',
+            ];
+        }
+
         $created = [];
+        $skippedRaceCount = 0;
 
         foreach ($preview['eligible'] as $item) {
             $enr = $item['enrollment'];
-            $tarif = $item['tarif'];
+            $tarif = (int) $item['tarif'];
             $dueDate = $item['jatuh_tempo'];
 
-            $exists = Billing::where('enrollment_id', $enr->id)
-                ->where('periode_bulan', $periodeBulan)
-                ->whereNull('cancelled_at')
-                ->exists();
+            try {
+                $billing = DB::transaction(function () use ($enr, $tarif, $dueDate, $preview, $actor) {
+                    $exists = $this->obligationService->isMonthCovered(
+                        $enr->student_id,
+                        $enr->program_id,
+                        $preview['periode_bulan']
+                    );
+                    if ($exists !== null) {
+                        return null;
+                    }
 
-            if ($exists) {
+                    $prefix = 'INV-' . str_replace('-', '', $preview['periode_bulan']) . '-';
+                    $kode = AtomicCodeGenerator::next($prefix, 4, 'billings', 'kode_tagihan');
+
+                    $createdBill = Billing::create([
+                        'kode_tagihan' => $kode,
+                        'student_id' => $enr->student_id,
+                        'program_id' => $enr->program_id,
+                        'enrollment_id' => $enr->id,
+                        'created_by' => $actor->id,
+                        'periode_bulan' => $preview['periode_bulan'],
+                        'jenis_tagihan' => 'spp_bulanan',
+                        'tanggal_terbit' => RbaPeriod::now()->toDateString(),
+                        'jatuh_tempo' => $dueDate->toDateString(),
+                        'harga_program' => $tarif,
+                        'biaya_modul' => 0,
+                        'diskon' => 0,
+                        'total_bayar' => $tarif,
+                        'status' => 'belum_lunas',
+                        'payment_process_status' => 'belum_bayar',
+                        'catatan' => "SPP bulanan periode {$preview['periode_bulan']}.",
+                    ]);
+
+                    $this->obligationService->reserveAllocationsForBilling($createdBill, $preview['periode_bulan'], 1);
+
+                    return $createdBill;
+                });
+            } catch (QueryException) {
+                // Another concurrent publisher claimed this unique allocation key first.
+                $skippedRaceCount++;
                 continue;
             }
 
-            $billing = Billing::create([
-                'kode_tagihan' => $this->eligibilityService->generateInvoiceCode($periodeBulan),
-                'student_id' => $enr->student_id,
-                'program_id' => $enr->program_id,
-                'enrollment_id' => $enr->id,
-                'created_by' => $actor->id,
-                'periode_bulan' => $periodeBulan,
-                'jenis_tagihan' => 'spp_bulanan',
-                'tanggal_terbit' => now()->toDateString(),
-                'jatuh_tempo' => $dueDate->toDateString(),
-                'harga_program' => $tarif,
-                'biaya_modul' => 0,
-                'diskon' => 0,
-                'total_bayar' => $tarif,
-                'status' => 'belum_lunas',
-                'payment_process_status' => 'belum_bayar',
-                'catatan' => "SPP bulanan periode {$periodeBulan}.",
-            ]);
+            if (!$billing) {
+                $skippedRaceCount++;
+                continue;
+            }
 
             $created[] = $billing;
 
+            // Dispatch email strictly after commit with stable dedupe key (RBA-03).
             $wali = $enr->student?->wali;
             if ($wali) {
                 $nominal = 'Rp ' . number_format($billing->total_bayar, 0, ',', '.');
@@ -121,8 +118,8 @@ class SppGenerationService
                 $this->emailService->send(
                     eventKey: 'spp_published',
                     recipientEmail: $wali->email,
-                    subject: "Tagihan SPP {$periodeBulan} Terbit ({$enr->student->nama_siswa})",
-                    bodySummary: "Tagihan SPP periode {$periodeBulan} ({$billing->kode_tagihan}) untuk {$enr->student->nama_siswa} sebesar {$nominal} telah terbit. Batas bayar: {$dueLabel}. Status: Belum Lunas.",
+                    subject: "Tagihan SPP {$preview['periode_bulan']} Terbit ({$enr->student->nama_siswa})",
+                    bodySummary: "Tagihan SPP periode {$preview['periode_bulan']} ({$billing->kode_tagihan}) untuk {$enr->student->nama_siswa} sebesar {$nominal} telah terbit. Batas bayar: {$dueLabel}. Status: Belum Lunas.",
                     actionUrl: route('wali.tagihan.show', $billing),
                     actionLabel: 'Buka Tagihan',
                     recipientUser: $wali,
@@ -131,22 +128,26 @@ class SppGenerationService
             }
         }
 
-        AuditLog::record($actor->id, 'spp_mass_published', 'Billing', null, "Periode {$periodeBulan}", null, [
+        AuditLog::record($actor->id, 'spp_mass_published', 'Billing', null, "Periode {$preview['periode_bulan']}", null, [
             'created_count' => count($created),
-            'skipped_count' => count($preview['skipped']),
+            'skipped_count' => count($preview['skipped']) + $skippedRaceCount,
+            'review_count' => count($preview['needs_review']),
         ]);
 
         return [
+            'ok' => true,
+            'stale_preview' => false,
             'created_count' => count($created),
-            'skipped_count' => count($preview['skipped']),
+            'skipped_count' => count($preview['skipped']) + $skippedRaceCount,
+            'review_count' => count($preview['needs_review']),
             'created' => $created,
         ];
     }
 
-    // Cross-month H-5 reminder (e.g. due 2027-01-01 triggers on 2026-12-27), skipping paid/cancelled/under-review invoices (FR-10, U19).
+    // Cross-month H-5 reminder (e.g. due 2027-02-01 triggers on 2027-01-27), skipping paid/cancelled/under-review invoices (FR-10, U19, RBA-36).
     public function sendH5Reminders(?Carbon $asOf = null): int
     {
-        $today = ($asOf ?? now())->copy()->startOfDay();
+        $today = RbaPeriod::now($asOf)->startOfDay();
         $targetDueDate = $today->copy()->addDays(5)->toDateString();
 
         $billings = Billing::with(['student.wali', 'program'])
@@ -168,6 +169,7 @@ class SppGenerationService
 
             $nominal = 'Rp ' . number_format($billing->total_bayar, 0, ',', '.');
             $dueLabel = $billing->jatuh_tempo->translatedFormat('d F Y');
+            $dueKey = $billing->jatuh_tempo->toDateString();
 
             $log = $this->emailService->send(
                 eventKey: 'spp_reminder_h5',
@@ -177,11 +179,11 @@ class SppGenerationService
                 actionUrl: route('wali.tagihan.show', $billing),
                 actionLabel: 'Buka Tagihan',
                 recipientUser: $wali,
-                dedupeKey: "spp_h5:{$billing->id}:{$today->toDateString()}"
+                dedupeKey: "spp_h5:{$billing->id}:{$dueKey}"
             );
 
             if ($log->status === 'sent') {
-                $billing->update(['spp_reminder_h5_sent_at' => now()]);
+                $billing->update(['spp_reminder_h5_sent_at' => RbaPeriod::now($asOf)]);
                 $sentCount++;
             }
         }

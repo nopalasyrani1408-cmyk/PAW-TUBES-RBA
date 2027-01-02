@@ -179,6 +179,35 @@
                 </td>
                 <td>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <details>
+                            <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Edit</summary>
+                            <form method="POST" action="{{ route('pemilik.students.update', $s) }}" style="margin-top: 8px; min-width: 240px; display: flex; flex-direction: column; gap: 6px;">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="user_id" value="{{ $s->user_id }}">
+                                <input type="hidden" name="status_aktif" value="{{ $s->status_aktif ? '1' : '0' }}">
+                                <input type="text" name="nama_siswa" value="{{ $s->nama_siswa }}" required style="height: 34px; font-size: 12px;">
+                                <input type="date" name="tanggal_lahir" value="{{ $s->tanggal_lahir?->toDateString() }}" max="{{ now()->toDateString() }}" style="height: 34px; font-size: 12px;">
+                                <select name="jenjang" required style="height: 34px; font-size: 12px;">
+                                    @foreach(['Bimba' => 'biMBA', 'SD' => 'SD', 'SMP' => 'SMP', 'SMA' => 'SMA'] as $jk => $jl)
+                                        <option value="{{ $jk }}" {{ $s->jenjang === $jk ? 'selected' : '' }}>{{ $jl }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="asal_sekolah" value="{{ $s->asal_sekolah }}" placeholder="Asal sekolah" style="height: 34px; font-size: 12px;">
+                                <input type="text" name="nama_ortu" value="{{ $s->nama_ortu }}" required style="height: 34px; font-size: 12px;">
+                                <input type="text" name="no_wa_ortu" value="{{ $s->no_wa_ortu }}" required style="height: 34px; font-size: 12px;">
+                                <select name="tanggal_gajian_ortu" required style="height: 34px; font-size: 12px;">
+                                    @foreach(['1', '5', '25', '28'] as $tgl)
+                                        <option value="{{ $tgl }}" {{ (string) $s->tanggal_gajian_ortu === $tgl ? 'selected' : '' }}>Tgl {{ $tgl }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="alamat" value="{{ $s->alamat }}" placeholder="Alamat" style="height: 34px; font-size: 12px;">
+                                <button type="submit" class="btn btn-primary btn-sm">Simpan Data</button>
+                            </form>
+                        </details>
+                        @if($s->certificates->isNotEmpty())
+                            <a href="{{ route('pemilik.certificate.show', $s->certificates->first()) }}" target="_blank" class="btn btn-soft btn-sm">Lihat Sertifikat</a>
+                        @endif
                         @if($s->status_aktif && !$s->berhenti_at)
                             <details>
                                 <summary class="btn btn-soft btn-sm" style="display: inline-flex;">Rapor</summary>

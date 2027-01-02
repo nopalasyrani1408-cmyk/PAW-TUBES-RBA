@@ -23,8 +23,9 @@
         $classLegend[$cid]['count']++;
     }
 
-    $todayStr = now()->toDateString();
-    $nextSession = $sessions->first(fn ($s) => $s->status === 'terjadwal' && $s->tanggal->toDateString() >= $todayStr);
+    $todayStr = \App\Support\RbaPeriod::now()->toDateString();
+    $nowTime = \App\Support\RbaPeriod::now()->format('H:i');
+    $nextSession = $sessions->first(fn ($s) => $s->status === 'terjadwal' && ($s->tanggal->toDateString() > $todayStr || ($s->tanggal->toDateString() === $todayStr && $s->jam_selesai >= $nowTime)));
     $sessionsByDate = $sessions->groupBy(fn ($s) => $s->tanggal->toDateString());
 
     $defaultCalDate = $nextSession?->tanggal ?? $sessions->first()?->tanggal ?? now();

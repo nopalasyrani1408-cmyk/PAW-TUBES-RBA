@@ -24,6 +24,7 @@ class PaymentAttempt extends Model
         'proof_original_name',
         'mutation_ref',
         'rejection_reason',
+        'failure_reason',
         'provider_fee',
         'provider_payload',
         'is_late_or_duplicate',

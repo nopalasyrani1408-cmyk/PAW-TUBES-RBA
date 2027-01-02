@@ -23,11 +23,17 @@
                 <div><label>Nama Program *</label><input type="text" name="nama_program" placeholder="Contoh: Kelas Reguler SMP" required></div>
                 <div><label>Jenis Layanan *</label><select name="jenis_program" required><option value="Reguler">Reguler</option><option value="Private">Privat</option><option value="Private Online">Privat Online</option><option value="Home Visit">Home Visit</option><option value="Bimba">biMBA</option></select></div>
                 <div><label>Tarif Utama (Rp) *</label><input type="number" name="tarif" required min="0" placeholder="400000"></div>
+                <div><label>Tarif Min. (Opsional, Home Visit)</label><input type="number" name="tarif_min" min="0" placeholder="120000"></div>
+                <div><label>Tarif Maks. (Opsional, Home Visit)</label><input type="number" name="tarif_max" min="0" placeholder="175000"></div>
                 <div><label>Satuan Tarif *</label><select name="satuan_tarif" required><option value="per_bulan">Per Bulan</option><option value="per_pertemuan">Per Pertemuan</option></select></div>
                 <div><label>Jumlah Pertemuan / Paket</label><input type="number" name="jumlah_pertemuan" value="8" min="1" max="31"></div>
                 <div><label>Biaya Modul Opsional (Rp)</label><input type="number" name="biaya_modul_opsional" value="0" min="0"></div>
                 <div><label>Deskripsi</label><input type="text" name="deskripsi" placeholder="Ringkasan layanan"></div>
                 <div><label>Aturan Ganti Hari</label><input type="text" name="aturan_ganti_hari" placeholder="Ketentuan izin / ganti hari"></div>
+            </div>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 13px;">
+                <label style="display: inline-flex; gap: 6px; align-items: center;"><input type="checkbox" name="butuh_penawaran" value="1" style="width: 15px; height: 15px;"> Wajib penawaran tarif jarak sebelum bayar</label>
+                <label style="display: inline-flex; gap: 6px; align-items: center;"><input type="checkbox" name="butuh_alamat" value="1" style="width: 15px; height: 15px;"> Wajib isi alamat rumah siswa</label>
             </div>
             <button type="submit" class="btn btn-primary" style="margin-top: 14px;">Simpan Program</button>
         </form>
@@ -67,11 +73,44 @@
                     @endif
                 </td>
                 <td>
-                    <form method="POST" action="{{ route('pemilik.programs.destroy', $p) }}" onsubmit="return confirm('Hapus program ini?')">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
-                    </form>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <details>
+                            <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Edit</summary>
+                            <form method="POST" action="{{ route('pemilik.programs.update', $p) }}" style="margin-top: 8px; min-width: 260px; display: flex; flex-direction: column; gap: 6px;">
+                                @csrf
+                                @method('PUT')
+                                <input type="text" name="nama_program" value="{{ $p->nama_program }}" required style="height: 34px; font-size: 12px;">
+                                <select name="jenis_program" required style="height: 34px; font-size: 12px;">
+                                    @foreach(['Reguler', 'Private', 'Private Online', 'Home Visit', 'Bimba'] as $jp)
+                                        <option value="{{ $jp }}" {{ $p->jenis_program === $jp ? 'selected' : '' }}>{{ $jp }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="number" name="tarif" value="{{ $p->tarif }}" min="0" required title="Tarif utama" style="height: 34px; font-size: 12px;">
+                                <div style="display: flex; gap: 6px;">
+                                    <input type="number" name="tarif_min" value="{{ $p->tarif_min }}" min="0" placeholder="Min" style="height: 34px; font-size: 12px;">
+                                    <input type="number" name="tarif_max" value="{{ $p->tarif_max }}" min="0" placeholder="Maks" style="height: 34px; font-size: 12px;">
+                                </div>
+                                <select name="satuan_tarif" required style="height: 34px; font-size: 12px;">
+                                    <option value="per_bulan" {{ $p->satuan_tarif === 'per_bulan' ? 'selected' : '' }}>Per Bulan</option>
+                                    <option value="per_pertemuan" {{ $p->satuan_tarif === 'per_pertemuan' ? 'selected' : '' }}>Per Pertemuan</option>
+                                </select>
+                                <input type="number" name="jumlah_pertemuan" value="{{ $p->jumlah_pertemuan }}" min="1" max="31" style="height: 34px; font-size: 12px;">
+                                <input type="number" name="biaya_modul_opsional" value="{{ $p->biaya_modul_opsional }}" min="0" style="height: 34px; font-size: 12px;">
+                                <select name="status_aktif" required style="height: 34px; font-size: 12px;">
+                                    <option value="1" {{ $p->status_aktif ? 'selected' : '' }}>Aktif</option>
+                                    <option value="0" {{ !$p->status_aktif ? 'selected' : '' }}>Nonaktif</option>
+                                </select>
+                                <input type="hidden" name="deskripsi" value="{{ $p->deskripsi }}">
+                                <input type="hidden" name="aturan_ganti_hari" value="{{ $p->aturan_ganti_hari }}">
+                                <button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button>
+                            </form>
+                        </details>
+                        <form method="POST" action="{{ route('pemilik.programs.destroy', $p) }}" onsubmit="return confirm('Hapus program ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             @endforeach

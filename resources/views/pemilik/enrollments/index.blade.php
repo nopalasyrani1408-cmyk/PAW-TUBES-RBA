@@ -7,7 +7,11 @@
         <h1 class="page-title">Pendaftaran Kelas</h1>
         <p class="page-sub">Diurutkan dari yang paling lama menunggu. Persetujuan menahan 1 kursi secara aman, menerbitkan 1 tagihan awal Belum Lunas, dan mengirim email + pop-up Bayar Sekarang.</p>
     </div>
-    <span class="badge badge-info">{{ $enrollments->count() }} pengajuan</span>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <span class="badge badge-info">{{ ($pendingCounts['pengajuan'] ?? 0) }} Pengajuan</span>
+        <span class="badge badge-neutral">{{ ($pendingCounts['trial'] ?? 0) }} Trial</span>
+        <span class="badge badge-neutral">{{ ($pendingCounts['waitlist'] ?? 0) }} Waitlist</span>
+    </div>
 </div>
 
 <form method="GET" action="{{ route('pemilik.enrollments.index') }}" class="card" style="margin-bottom: 20px;">
@@ -92,7 +96,11 @@
                     <td>
                         @if($e->status === 'menunggu_persetujuan')
                             <div style="display: flex; flex-direction: column; gap: 8px; min-width: 220px;">
-                                @if($eligibleClasses->isNotEmpty())
+                                @if($e->program?->butuh_penawaran && $e->offer_accepted_version === null)
+                                    <div style="font-size: 12px; color: var(--rba-status-warning); background: var(--rba-status-warning-bg); border: 1px solid #FCD34D; border-radius: 8px; padding: 8px 10px;">
+                                        Program <strong>Home Visit</strong> wajib melalui <strong>Tawarkan Alternatif</strong> (tarif final &amp; jumlah kunjungan) agar disetujui Wali sebelum tagihan terbit.
+                                    </div>
+                                @elseif($eligibleClasses->isNotEmpty())
                                     <form method="POST" action="{{ route('pemilik.enrollments.approve', $e) }}" style="display: flex; gap: 6px; flex-wrap: wrap;">
                                         @csrf
                                         <select name="study_class_id" style="flex: 1; min-width: 150px; height: 34px; font-size: 12.5px;" required>
@@ -124,6 +132,10 @@
                                                 @endforeach
                                             </select>
                                             <input type="number" name="offered_tarif" value="{{ (int) ($e->tarif_disetujui ?: $e->program->tarif) }}" min="0" placeholder="Tarif tawaran (Rp)" style="height: 34px; font-size: 12px;">
+                                            <input type="month" name="offered_periode_bulan" value="{{ $e->periode_bulan ?: \App\Support\RbaPeriod::nextMonth() }}" title="Periode tawaran" style="height: 34px; font-size: 12px;">
+                                            @if($e->program?->satuan_tarif === 'per_pertemuan')
+                                                <input type="number" name="jumlah_kunjungan" value="{{ (int) ($e->jumlah_kunjungan ?: $e->program->jumlah_pertemuan ?: 4) }}" min="1" max="20" placeholder="Jumlah kunjungan" style="height: 34px; font-size: 12px;">
+                                            @endif
                                             <input type="text" name="offered_note" placeholder="Catatan / alasan alternatif (wajib)" required style="height: 34px; font-size: 12px;">
                                             <button type="submit" class="btn btn-amber btn-sm">Kirim Tawaran ke Wali</button>
                                         </form>

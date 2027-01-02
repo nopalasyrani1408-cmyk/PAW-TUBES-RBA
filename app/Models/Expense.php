@@ -29,6 +29,8 @@ class Expense extends Model
         'tarif_per_sesi',
         'bukti_path',
         'payment_attempt_id',
+        'class_session_id',
+        'is_estimated_fee',
         'created_by',
         'updated_by',
         'alasan_koreksi',
@@ -42,6 +44,7 @@ class Expense extends Model
         return [
             'tanggal_bayar' => 'date',
             'cancelled_at' => 'datetime',
+            'is_estimated_fee' => 'boolean',
         ];
     }
 

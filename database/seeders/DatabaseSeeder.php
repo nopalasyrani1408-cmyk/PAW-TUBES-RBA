@@ -584,51 +584,14 @@ class DatabaseSeeder extends Seeder
 
     private function seedProgram(string $jenisProgram, array $attributes): Program
     {
-        $program = Program::firstOrCreate(['jenis_program' => $jenisProgram], $attributes);
-
-        $updates = [];
-        if (!$program->status_aktif) {
-            $updates['status_aktif'] = true;
-        }
-        if ($jenisProgram === 'Home Visit') {
-            if ($program->tarif_min === null) {
-                $updates['tarif_min'] = 120000;
-            }
-            if ($program->tarif_max === null) {
-                $updates['tarif_max'] = 175000;
-            }
-            if (!$program->butuh_penawaran) {
-                $updates['butuh_penawaran'] = true;
-            }
-            if (!$program->butuh_alamat) {
-                $updates['butuh_alamat'] = true;
-            }
-        }
-        if (!empty($updates)) {
-            $program->update($updates);
-        }
-
-        return $program;
+        // Do not reactivate programs deliberately disabled by the owner (RBA-40).
+        return Program::firstOrCreate(['jenis_program' => $jenisProgram], $attributes);
     }
 
     private function seedStudyClass(string $namaKelas, array $attributes): StudyClass
     {
-        $class = StudyClass::firstOrCreate(['nama_kelas' => $namaKelas], $attributes);
-
-        $updates = [];
-        if ($class->status_terbit !== 'dibuka') {
-            $updates['status_terbit'] = 'dibuka';
-        }
-        foreach (['periode_bulan', 'jam_mulai', 'jam_selesai', 'moda', 'ruang', 'jenjang'] as $field) {
-            if (empty($class->{$field}) && !empty($attributes[$field])) {
-                $updates[$field] = $attributes[$field];
-            }
-        }
-        if (!empty($updates)) {
-            $class->update($updates);
-        }
-
-        return $class;
+        // Do not reopen archived classes or overwrite owner edits on re-seed (RBA-40).
+        return StudyClass::firstOrCreate(['nama_kelas' => $namaKelas], $attributes);
     }
 
     private function seedSessions(StudyClass $class, array $weekdays, string $subject, int $count): void

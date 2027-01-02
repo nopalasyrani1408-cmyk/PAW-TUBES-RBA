@@ -45,8 +45,14 @@
 
             @if(!empty($selectedProgram))
                 <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 12.5px; color: var(--rba-text-heading);">
-                    <strong>Program tersimpan: {{ $selectedProgram->nama_program }}</strong><br>
-                    <span style="color: var(--rba-text-secondary);">Setelah daftar dan aktivasi email, Anda langsung diarahkan mengisi data anak dan memilih jadwal kelas.</span>
+                    <strong>Program tersimpan: {{ $selectedProgram->nama_program }}</strong>
+                    @if(!empty($selectedStudyClass))
+                        <div>Kelas: {{ $selectedStudyClass->nama_kelas }} ({{ str_replace(':', '.', $selectedStudyClass->jam_mulai) }}-{{ str_replace(':', '.', $selectedStudyClass->jam_selesai) }} WIB)</div>
+                    @endif
+                    @if(!empty($selectedPeriode))
+                        <div>Periode: {{ \App\Support\RbaPeriod::formatLabel($selectedPeriode) }}</div>
+                    @endif
+                    <span style="color: var(--rba-text-secondary); display: block; margin-top: 4px;">Setelah daftar dan aktivasi email, Anda langsung diarahkan mengisi data anak dan memilih jadwal kelas.</span>
                 </div>
             @endif
 
@@ -115,8 +121,9 @@
                     <input type="checkbox" id="acceptTerms" name="accept_terms" value="1" {{ old('accept_terms') ? 'checked' : '' }} required>
                     <span>
                         Saya menyetujui
-                        <button type="button" onclick="openTerms()" style="background: none; border: none; color: var(--rba-brand-primary); font-weight: 700; padding: 0; text-decoration: underline;">Ketentuan Layanan RBA (v2.0)</button>
-                        dan kebijakan privasi.
+                        <button type="button" onclick="openDocModal('termsModal', this)" style="background: none; border: none; color: var(--rba-brand-primary); font-weight: 700; padding: 0; text-decoration: underline;">Ketentuan Layanan RBA (v2.0)</button>
+                        dan
+                        <button type="button" onclick="openDocModal('privacyModal', this)" style="background: none; border: none; color: var(--rba-brand-primary); font-weight: 700; padding: 0; text-decoration: underline;">kebijakan privasi</button>.
                     </span>
                 </label>
 
@@ -130,20 +137,35 @@
     </div>
 </div>
 
-<div class="modal-backdrop" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsTitle" onclick="if (event.target === this) closeTerms()">
+<div class="modal-backdrop" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsTitle" onclick="if (event.target === this) closeDocModal('termsModal')">
     <div class="modal-card wide">
         <div class="modal-header">
             <h3 id="termsTitle" style="font-size: 19px; font-weight: 700; color: var(--rba-text-heading);">Ketentuan Layanan RBA (v2.0)</h3>
-            <button type="button" class="modal-close" onclick="closeTerms()" aria-label="Tutup ketentuan">&times;</button>
+            <button type="button" class="modal-close" onclick="closeDocModal('termsModal')" aria-label="Tutup ketentuan">&times;</button>
         </div>
         <div style="font-size: 13.5px; line-height: 1.7; color: var(--rba-text-primary); white-space: pre-line; background: var(--rba-bg-subtle); padding: 16px; border-radius: 12px; border: 1px solid var(--rba-border-default);">{{ $termsText }}</div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-primary" onclick="closeTerms()">Kembali ke Formulir</button>
+            <button type="button" class="btn btn-primary" onclick="closeDocModal('termsModal')">Kembali ke Formulir</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle" onclick="if (event.target === this) closeDocModal('privacyModal')">
+    <div class="modal-card wide">
+        <div class="modal-header">
+            <h3 id="privacyTitle" style="font-size: 19px; font-weight: 700; color: var(--rba-text-heading);">Kebijakan Privasi RBA</h3>
+            <button type="button" class="modal-close" onclick="closeDocModal('privacyModal')" aria-label="Tutup kebijakan privasi">&times;</button>
+        </div>
+        <div style="font-size: 13.5px; line-height: 1.7; color: var(--rba-text-primary); white-space: pre-line; background: var(--rba-bg-subtle); padding: 16px; border-radius: 12px; border: 1px solid var(--rba-border-default);">{{ $privacyText ?? \App\Models\AppSetting::privacyText() }}</div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="closeDocModal('privacyModal')">Kembali ke Formulir</button>
         </div>
     </div>
 </div>
 
 <script>
+let lastDocTrigger = null;
+
 function togglePassword(inputId, btnId) {
     const input = document.getElementById(inputId);
     const btn = document.getElementById(btnId);
@@ -159,16 +181,28 @@ function checkPasswordMatch() {
     hint.style.display = (p2.length > 0 && p1 !== p2) ? 'block' : 'none';
 }
 
-function openTerms() {
-    document.getElementById('termsModal').classList.add('open');
+function openDocModal(id, trigger) {
+    lastDocTrigger = trigger || document.activeElement;
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('open');
+    const focusable = el.querySelector('button');
+    if (focusable) focusable.focus();
 }
 
-function closeTerms() {
-    document.getElementById('termsModal').classList.remove('open');
+function closeDocModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+    if (lastDocTrigger && typeof lastDocTrigger.focus === 'function') {
+        lastDocTrigger.focus();
+    }
 }
 
 document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeTerms();
+    if (e.key === 'Escape') {
+        closeDocModal('termsModal');
+        closeDocModal('privacyModal');
+    }
 });
 </script>
 </body>

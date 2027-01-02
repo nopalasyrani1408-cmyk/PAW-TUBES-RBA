@@ -45,6 +45,12 @@
             @if(!empty($selectedProgram))
                 <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;">
                     <div style="font-size: 12.5px; font-weight: 700; color: var(--rba-text-heading);">Program Pilihan Tersimpan: {{ $selectedProgram->nama_program }}</div>
+                    @if(!empty($selectedStudyClass))
+                        <div style="font-size: 12px; color: var(--rba-text-heading); margin-top: 2px;">Kelas: {{ $selectedStudyClass->nama_kelas }} ({{ str_replace(':', '.', $selectedStudyClass->jam_mulai) }}-{{ str_replace(':', '.', $selectedStudyClass->jam_selesai) }} WIB)</div>
+                    @endif
+                    @if(!empty($selectedPeriode))
+                        <div style="font-size: 12px; color: var(--rba-text-heading);">Periode: {{ \App\Support\RbaPeriod::formatLabel($selectedPeriode) }}</div>
+                    @endif
                     <div style="font-size: 12.5px; color: var(--rba-text-secondary); margin-top: 4px; margin-bottom: 10px;">
                         Baru pertama kali mendaftar di RBA? Buat akun Wali Murid terlebih dahulu agar bisa langsung memilih jadwal kelas.
                     </div>
@@ -110,17 +116,21 @@
                 Belum punya akun Wali Murid? <a href="{{ route('register') }}">Daftar sekarang</a>
             </div>
 
-            <details style="margin-top: 14px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
-                <summary style="cursor: pointer; font-weight: 600;">Info Akun Uji Demo</summary>
-                <div style="margin-top: 8px; padding: 10px 12px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px;">
-                    Klik tab peran di atas untuk mengisi email demo &middot; Sandi: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
-                </div>
-            </details>
+            @if(config('app.demo_mode'))
+                <details style="margin-top: 14px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
+                    <summary style="cursor: pointer; font-weight: 600;">Info Akun Uji Demo</summary>
+                    <div style="margin-top: 8px; padding: 10px 12px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px;">
+                        Klik tab peran di atas untuk mengisi email demo &middot; Sandi: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
+                    </div>
+                </details>
+            @endif
         </div>
     </div>
 </div>
 
 <script>
+const IS_DEMO_MODE = {{ config('app.demo_mode') ? 'true' : 'false' }};
+
 function selectRole(role, email, tabBtn) {
     document.querySelectorAll('.role-tab').forEach(b => {
         b.classList.remove('active');
@@ -133,8 +143,10 @@ function selectRole(role, email, tabBtn) {
     document.getElementById('roleInput').value = role;
     const emailInput = document.getElementById('emailInput');
     emailInput.placeholder = role === 'pemilik' ? 'contoh: pemilik@rba.com' : 'contoh: wali1@rba.com';
-    emailInput.value = email;
-    document.getElementById('passInput').value = 'password123';
+    if (IS_DEMO_MODE) {
+        emailInput.value = email;
+        document.getElementById('passInput').value = 'password123';
+    }
 
     const registerPrompt = document.getElementById('waliRegisterPrompt');
     if (registerPrompt) {

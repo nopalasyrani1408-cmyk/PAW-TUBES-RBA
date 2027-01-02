@@ -63,6 +63,7 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('pemilik')->name('pemilik.')
     Route::post('/sessions/{session}/replace-tentor', [StudyClassController::class, 'replaceTentor'])->name('sessions.replace');
     Route::post('/sessions/{session}/cancel', [StudyClassController::class, 'cancelSession'])->name('sessions.cancel');
     Route::post('/sessions/{session}/close', [StudyClassController::class, 'closeSession'])->name('sessions.close');
+    Route::post('/sessions/{session}/bayar-honor', [StudyClassController::class, 'paySessionHonor'])->name('sessions.pay-honor');
     Route::post('/session-requests/{sessionRequest}/decide', [StudyClassController::class, 'decideRequest'])->name('session-requests.decide');
 
     Route::get('/tentor-materi', [AcademicResourceController::class, 'index'])->name('resources.index');
@@ -119,6 +120,7 @@ Route::middleware(['auth', 'role:wali'])->prefix('wali')->name('wali.')->group(f
     Route::post('/popup/spp/tutup', [PortalWaliController::class, 'dismissSppPopup'])->name('popup.spp.dismiss');
 
     Route::get('/daftar-program', [PortalWaliController::class, 'formDaftar'])->name('daftar');
+    Route::post('/daftar-program/estimasi', [PortalWaliController::class, 'estimateDaftar'])->name('daftar.estimate');
     Route::post('/daftar-program', [PortalWaliController::class, 'storeDaftar'])->name('daftar.store');
     Route::post('/waitlist', [PortalWaliController::class, 'storeWaitlist'])->name('waitlist.store');
     Route::post('/pengajuan/{enrollment}/respons-alternatif', [PortalWaliController::class, 'respondAlternative'])->name('pengajuan.respond');

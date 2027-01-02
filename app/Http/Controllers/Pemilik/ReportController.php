@@ -16,9 +16,16 @@ class ReportController extends Controller
 
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'tanggal_mulai' => 'nullable|date',
+            'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
+        ], [
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
+        ]);
+
         $report = $this->reportService->build(
-            $request->query('tanggal_mulai'),
-            $request->query('tanggal_selesai')
+            $validated['tanggal_mulai'] ?? null,
+            $validated['tanggal_selesai'] ?? null
         );
 
         $paidBillingsForRefund = Billing::with('student')
@@ -46,9 +53,14 @@ class ReportController extends Controller
 
     public function exportCsv(Request $request)
     {
+        $validated = $request->validate([
+            'tanggal_mulai' => 'nullable|date',
+            'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
+        ]);
+
         $report = $this->reportService->build(
-            $request->query('tanggal_mulai'),
-            $request->query('tanggal_selesai')
+            $validated['tanggal_mulai'] ?? null,
+            $validated['tanggal_selesai'] ?? null
         );
 
         $fileName = 'Laporan_Kas_RBA_' . $report['tanggal_mulai'] . '_sd_' . $report['tanggal_selesai'] . '.csv';
@@ -95,9 +107,14 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request)
     {
+        $validated = $request->validate([
+            'tanggal_mulai' => 'nullable|date',
+            'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
+        ]);
+
         $report = $this->reportService->build(
-            $request->query('tanggal_mulai'),
-            $request->query('tanggal_selesai')
+            $validated['tanggal_mulai'] ?? null,
+            $validated['tanggal_selesai'] ?? null
         );
 
         if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {

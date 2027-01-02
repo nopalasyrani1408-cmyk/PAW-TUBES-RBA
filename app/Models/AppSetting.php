@@ -52,4 +52,15 @@ class AppSetting extends Model
             '5. Pembayaran QRIS Midtrans terverifikasi otomatis tanpa unggah bukti; Transfer Bank diverifikasi Pemilik sesuai mutasi rekening.',
         ]);
     }
+
+    public static function privacyText(): string
+    {
+        return static::getValue('privacy_v2') ?? implode("\n", [
+            '1. Rumah Belajar Anakku (RBA) mengumpulkan data kontak wali, profil anak, jadwal kelas, dan riwayat pembayaran hanya untuk penyelenggaraan bimbingan belajar.',
+            '2. Berkas bukti transfer dan materi kelas disimpan secara privat dan hanya dapat diakses oleh keluarga terkait serta Pemilik RBA.',
+            '3. Tautan verifikasi kuitansi publik hanya menampilkan nomor kuitansi, status Lunas, dan nama siswa yang disamarkan.',
+            '4. RBA tidak membagikan data pribadi keluarga kepada pihak ketiga di luar kebutuhan pemrosesan pembayaran dan pengiriman email resmi.',
+            '5. Untuk permintaan perubahan atau penghapusan data pribadi, hubungi kontak resmi RBA di menu Pengaturan.',
+        ]);
+    }
 }

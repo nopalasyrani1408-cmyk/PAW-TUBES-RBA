@@ -72,12 +72,30 @@ class StudyClass extends Model
                   ->orWhere('reserved_until', '>=', now())
                   ->orWhereHas('billings', function ($bq) {
                       $bq->whereNull('cancelled_at')
-                         ->whereIn('payment_process_status', ['bukti_sedang_diperiksa', 'menunggu_pembayaran', 'perlu_pemeriksaan_selisih']);
+                         ->whereIn('payment_process_status', ['bukti_sedang_diperiksa', 'perlu_pemeriksaan_selisih']);
                   });
             })
             ->pluck('student_id');
 
         return $activeIds->merge($reservedIds)->unique()->count();
+    }
+
+    public function hasBookableSessions(?\Carbon\CarbonInterface $asOf = null): bool
+    {
+        $ref = \App\Support\RbaPeriod::now($asOf);
+        $today = $ref->toDateString();
+        $time = $ref->format('H:i');
+
+        return $this->sessions()
+            ->where('status', 'terjadwal')
+            ->where(function ($q) use ($today, $time) {
+                $q->whereDate('tanggal', '>', $today)
+                    ->orWhere(function ($q2) use ($today, $time) {
+                        $q2->whereDate('tanggal', '=', $today)
+                            ->where('jam_selesai', '>=', $time);
+                    });
+            })
+            ->exists();
     }
 
     public function availableSeatsCount(): int

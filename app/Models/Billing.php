@@ -33,6 +33,7 @@ class Billing extends Model
         'rejection_reason',
         'status',
         'payment_process_status',
+        'locked_version',
         'payment_method',
         'receipt_number',
         'catatan',
@@ -91,6 +92,11 @@ class Billing extends Model
         return $this->hasMany(CashCorrection::class);
     }
 
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(BillingAllocation::class);
+    }
+
     public function isLunas(): bool
     {
         return $this->status === 'lunas';
@@ -128,6 +134,13 @@ class Billing extends Model
         return $this->isLunas()
             || $this->isCancelled()
             || in_array($this->payment_process_status, ['bukti_sedang_diperiksa', 'perlu_pemeriksaan_selisih'], true);
+    }
+
+    public function isProofPendingReview(): bool
+    {
+        return !$this->isLunas()
+            && !$this->isCancelled()
+            && $this->payment_process_status === 'bukti_sedang_diperiksa';
     }
 
     public static function nextReceiptNumber(?string $periodeBulan = null): string

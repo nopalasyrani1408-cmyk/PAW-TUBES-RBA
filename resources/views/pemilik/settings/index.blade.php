@@ -224,7 +224,7 @@
                     </td>
                     <td>
                         <span class="badge {{ $log->status === 'sent' ? 'badge-lunas' : 'badge-ditolak' }}">
-                            {{ $log->status === 'sent' ? 'Terkirim' : 'Gagal' }}
+                            {{ $log->status === 'sent' ? ($mailLive ? 'Diterima Transport' : 'Simulasi Log') : 'Gagal' }}
                         </span>
                     </td>
                     <td>

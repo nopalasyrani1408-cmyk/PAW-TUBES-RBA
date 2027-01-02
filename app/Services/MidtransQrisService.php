@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Billing;
 use App\Models\PaymentAttempt;
+use App\Support\QrCodeSvg;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -20,7 +21,16 @@ class MidtransQrisService
         return trim((string) config('services.midtrans.server_key')) !== '';
     }
 
-    // Reuses an active non-expired QRIS attempt on reload so duplicate orders are never created (FR-07, U11).
+    public function mode(): string
+    {
+        if (!$this->isLiveConfigured()) {
+            return 'demo_local';
+        }
+
+        return config('services.midtrans.is_production') ? 'production' : 'sandbox';
+    }
+
+    // Reuses an active non-expired QRIS attempt on reload; fails honestly when live provider rejects or times out (RBA-08).
     public function getOrCreateActiveQris(Billing $billing): PaymentAttempt
     {
         $active = $billing->paymentAttempts()
@@ -43,9 +53,7 @@ class MidtransQrisService
         $orderId = 'RBA-QRIS-' . $billing->id . '-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4));
         $amount = (int) $billing->total_bayar;
         $expiresAt = now()->addMinutes($expiryMinutes);
-        $qrisPayload = "00020101021226610014ID.CO.MIDTRANS01189360091400000000010215{$orderId}52048299530336054" . strlen((string) $amount) . "{$amount}5802ID5920RUMAH BELAJAR ANAKKU6005DEPOK6304ABCD";
-        $qrisUrl = null;
-        $providerPayload = ['mode' => 'sandbox_simulation', 'order_id' => $orderId];
+        $estimatedFee = (int) round($amount * 0.007);
 
         if ($this->isLiveConfigured()) {
             $baseUrl = config('services.midtrans.is_production')
@@ -73,37 +81,77 @@ class MidtransQrisService
                         ],
                     ]);
 
-                if ($response->successful()) {
-                    $json = $response->json();
-                    $providerPayload = is_array($json) ? $json : $providerPayload;
-                    $qrisPayload = $json['qr_string'] ?? $qrisPayload;
-                    $actions = $json['actions'] ?? [];
-                    foreach ($actions as $act) {
+                $json = $response->json();
+                $statusCode = is_array($json) ? (string) ($json['status_code'] ?? '') : '';
+                $qrisPayload = is_array($json) ? (string) ($json['qr_string'] ?? '') : '';
+                $qrisUrl = null;
+
+                if (is_array($json)) {
+                    foreach (($json['actions'] ?? []) as $act) {
                         if (in_array($act['name'] ?? '', ['generate-qr-code', 'generate-qr-code-v2'], true) && !empty($act['url'])) {
-                            $qrisUrl = $act['url'];
+                            $qrisUrl = (string) $act['url'];
                         }
                     }
                 }
-            } catch (\Throwable) {
-                // Fall back to deterministic QR string payload if sandbox network is unreachable.
+
+                // Require valid business status AND real QR string/URL before displaying pending payment (RBA-08).
+                if (!$response->successful() || !in_array($statusCode, ['200', '201'], true) || ($qrisPayload === '' && $qrisUrl === null)) {
+                    $reason = is_array($json)
+                        ? (string) ($json['status_message'] ?? 'Respons Midtrans tidak memuat kode QRIS yang sah.')
+                        : 'Midtrans mengembalikan respons gagal (HTTP ' . $response->status() . ').';
+
+                    return PaymentAttempt::create([
+                        'billing_id' => $billing->id,
+                        'method' => 'qris_midtrans',
+                        'order_id' => $orderId,
+                        'amount' => $amount,
+                        'status' => 'failed',
+                        'failure_reason' => $reason,
+                        'provider_fee' => 0,
+                        'provider_payload' => is_array($json) ? $json : ['http_status' => $response->status()],
+                    ]);
+                }
+
+                $attempt = PaymentAttempt::create([
+                    'billing_id' => $billing->id,
+                    'method' => 'qris_midtrans',
+                    'order_id' => $orderId,
+                    'amount' => $amount,
+                    'status' => 'pending',
+                    'qris_payload' => $qrisPayload !== '' ? $qrisPayload : null,
+                    'qris_url' => $qrisUrl,
+                    'expires_at' => $expiresAt,
+                    'provider_fee' => $estimatedFee,
+                    'provider_payload' => $json,
+                ]);
+            } catch (\Throwable $e) {
+                return PaymentAttempt::create([
+                    'billing_id' => $billing->id,
+                    'method' => 'qris_midtrans',
+                    'order_id' => $orderId,
+                    'amount' => $amount,
+                    'status' => 'uncertain',
+                    'failure_reason' => 'Koneksi ke Midtrans terputus atau melewati batas waktu. Klik Periksa Status atau coba beberapa saat lagi.',
+                    'provider_fee' => 0,
+                    'provider_payload' => ['exception' => $e->getMessage()],
+                ]);
             }
+        } else {
+            // Explicit local demo mode payload (never masquerades as live Midtrans production QR).
+            $qrisPayload = "00020101021226610014ID.CO.MIDTRANS01189360091400000000010215{$orderId}52048299530336054" . strlen((string) $amount) . "{$amount}5802ID5920RUMAH BELAJAR ANAKKU6005DEPOK6304ABCD";
+            $attempt = PaymentAttempt::create([
+                'billing_id' => $billing->id,
+                'method' => 'qris_midtrans',
+                'order_id' => $orderId,
+                'amount' => $amount,
+                'status' => 'pending',
+                'qris_payload' => $qrisPayload,
+                'qris_url' => null,
+                'expires_at' => $expiresAt,
+                'provider_fee' => $estimatedFee,
+                'provider_payload' => ['mode' => 'demo_local', 'order_id' => $orderId],
+            ]);
         }
-
-        // Standard QRIS MDR fee (~0.7%), recorded automatically once upon settlement.
-        $estimatedFee = (int) round($amount * 0.007);
-
-        $attempt = PaymentAttempt::create([
-            'billing_id' => $billing->id,
-            'method' => 'qris_midtrans',
-            'order_id' => $orderId,
-            'amount' => $amount,
-            'status' => 'pending',
-            'qris_payload' => $qrisPayload,
-            'qris_url' => $qrisUrl,
-            'expires_at' => $expiresAt,
-            'provider_fee' => $estimatedFee,
-            'provider_payload' => $providerPayload,
-        ]);
 
         if (!$billing->isLunas() && !$billing->isCancelled() && $billing->payment_process_status !== 'bukti_sedang_diperiksa') {
             $billing->update([
@@ -113,6 +161,30 @@ class MidtransQrisService
         }
 
         return $attempt;
+    }
+
+    public function cancelActiveQris(PaymentAttempt $attempt): void
+    {
+        if ($attempt->method !== 'qris_midtrans' || $attempt->status !== 'pending') {
+            return;
+        }
+
+        if ($this->isLiveConfigured()) {
+            $baseUrl = config('services.midtrans.is_production')
+                ? 'https://api.midtrans.com'
+                : 'https://api.sandbox.midtrans.com';
+
+            try {
+                Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
+                    ->acceptJson()
+                    ->timeout(8)
+                    ->post("{$baseUrl}/v2/{$attempt->order_id}/cancel");
+            } catch (\Throwable) {
+                // Keep audit trail honest if provider cancel is unreachable.
+            }
+        }
+
+        $attempt->update(['status' => 'expired']);
     }
 
     public function checkStatus(PaymentAttempt $attempt): array
@@ -126,6 +198,10 @@ class MidtransQrisService
 
         if ($attempt->status === 'needs_review') {
             return ['status' => 'needs_review', 'message' => 'Transaksi sedang ditinjau Pemilik karena selisih nominal atau kondisi khusus.'];
+        }
+
+        if ($attempt->status === 'failed') {
+            return ['status' => 'failed', 'message' => $attempt->failure_reason ?: 'Pembuatan QRIS gagal. Silakan coba lagi atau pilih Transfer Bank.'];
         }
 
         if ($this->isLiveConfigured()) {
@@ -150,9 +226,13 @@ class MidtransQrisService
             }
         }
 
+        if ($attempt->status === 'uncertain') {
+            return ['status' => 'uncertain', 'message' => 'Status transaksi belum pasti. Coba periksa ulang sebelum membuat QR baru.'];
+        }
+
         if ($attempt->expires_at && $attempt->expires_at->isPast()) {
             $attempt->update(['status' => 'expired']);
-            if (!$billing->isLunas() && !$billing->isCancelled()) {
+            if (!$billing->isLunas() && !$billing->isCancelled() && $billing->payment_process_status === 'menunggu_pembayaran') {
                 $billing->update(['payment_process_status' => 'belum_bayar']);
             }
             return ['status' => 'expired', 'message' => 'Kode QR telah berakhir tanpa dana masuk. Anda dapat membuat QR baru atau memilih Transfer Bank.'];
@@ -165,7 +245,6 @@ class MidtransQrisService
     {
         $serverKey = (string) config('services.midtrans.server_key');
         if ($serverKey === '') {
-            // In local/test sandbox mode without a live key, allow explicit test signature verification when provided.
             $serverKey = 'rba-sandbox-key';
         }
 
@@ -223,7 +302,7 @@ class MidtransQrisService
                 return ['status' => 'needs_review', 'message' => 'Dana masuk setelah reservasi dilepas. Pemilik akan meninjau kasus ini.'];
             }
 
-            $this->settlementService->settle(
+            $settled = $this->settlementService->settle(
                 billing: $billing,
                 method: 'qris_midtrans',
                 attempt: $attempt,
@@ -231,6 +310,10 @@ class MidtransQrisService
                 mutationRef: $orderId,
                 note: "Pembayaran otomatis terverifikasi Midtrans ({$orderId})."
             );
+
+            if (!$settled->isLunas()) {
+                return ['status' => 'needs_review', 'message' => 'Dana masuk melewati batas reservasi atau kapasitas penuh. Pemilik akan meninjau kasus ini.'];
+            }
 
             return ['status' => 'settlement', 'message' => 'Pembayaran QRIS Midtrans berhasil dan kuitansi telah diterbitkan.'];
         }
@@ -246,45 +329,12 @@ class MidtransQrisService
         return ['status' => 'pending', 'message' => 'Menunggu pembayaran QRIS Midtrans.'];
     }
 
-    // Deterministic scannable-style SVG matrix derived from order_id so QRIS displays cleanly without third-party assets.
+    /**
+     * Standards-compliant ISO/IEC 18004 QR SVG encoder so independent decoders read exact URLs (RBA-09).
+     */
     public function renderQrSvg(string $payload): string
     {
-        $size = 21;
-        $hash = hash('sha256', $payload);
-        $bits = '';
-        for ($i = 0; $i < strlen($hash); $i++) {
-            $bits .= str_pad(base_convert($hash[$i], 16, 2), 4, '0', STR_PAD_LEFT);
-        }
-        $bits .= strrev($bits);
-
-        $cells = '';
-        $bitIdx = 0;
-        for ($r = 0; $r < $size; $r++) {
-            for ($c = 0; $c < $size; $c++) {
-                $inTopLeft = $r < 7 && $c < 7;
-                $inTopRight = $r < 7 && $c >= $size - 7;
-                $inBotLeft = $r >= $size - 7 && $c < 7;
-
-                if ($inTopLeft || $inTopRight || $inBotLeft) {
-                    $lr = $inBotLeft ? $r - ($size - 7) : $r;
-                    $lc = $inTopRight ? $c - ($size - 7) : $c;
-                    $isDark = ($lr === 0 || $lr === 6 || $lc === 0 || $lc === 6)
-                        || ($lr >= 2 && $lr <= 4 && $lc >= 2 && $lc <= 4);
-                } else {
-                    $isDark = ($bits[$bitIdx % strlen($bits)] === '1');
-                    $bitIdx++;
-                }
-
-                if ($isDark) {
-                    $x = ($c + 2) * 8;
-                    $y = ($r + 2) * 8;
-                    $cells .= "<rect x=\"{$x}\" y=\"{$y}\" width=\"8\" height=\"8\" fill=\"#1E3A8A\"/>";
-                }
-            }
-        }
-
-        $dim = ($size + 4) * 8;
-        return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {$dim} {$dim}\" width=\"200\" height=\"200\" role=\"img\" aria-label=\"Kode QRIS Midtrans RBA\"><rect width=\"{$dim}\" height=\"{$dim}\" fill=\"#FFFFFF\" rx=\"12\"/>{$cells}</svg>";
+        return QrCodeSvg::renderSvg($payload, 200);
     }
 
     private function flagForOwnerReview(Billing $billing, PaymentAttempt $attempt, string $reason): void
@@ -299,7 +349,7 @@ class MidtransQrisService
             eventKey: 'payment_needs_review',
             subject: "Perlu Pemeriksaan Transaksi {$billing->kode_tagihan}",
             bodySummary: "{$reason}\nOrder ID: {$attempt->order_id}, Siswa: {$billing->student->nama_siswa}. Sistem tidak mengaktifkan kelas atau menggandakan pendapatan secara otomatis.",
-            actionUrl: route('pemilik.verifikasi'),
+            actionUrl: route('pemilik.verifikasi', ['process' => 'perlu_pemeriksaan_selisih']),
             actionLabel: 'Periksa Transaksi',
             dedupeSuffix: "review:{$attempt->id}"
         );

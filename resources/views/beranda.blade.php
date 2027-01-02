@@ -50,6 +50,7 @@
             }
 
             $seats = $cls->availableSeatsCount();
+            $hasBookable = $p->butuh_penawaran || $cls->hasBookableSessions();
             $sessionDates = $cls->sessions->where('status', '!=', 'dibatalkan')->map(fn ($s) => [
                 'tanggal' => $s->tanggal->translatedFormat('D, d M Y'),
                 'jam' => str_replace(':', '.', $s->jam_mulai) . '-' . str_replace(':', '.', $s->jam_selesai) . ' WIB',
@@ -70,15 +71,16 @@
                 'slot_key' => $slotKey,
                 'slot_label' => $slotLabel,
                 'moda_label' => $cls->moda === 'online' ? 'Daring (Google Meet)' : ($cls->moda === 'home_visit' ? 'Kunjungan ke rumah' : ($cls->ruang ?: 'Ruang RBA')),
-                'periode' => $cls->periode_bulan ?: now()->addMonth()->format('Y-m'),
+                'periode' => $cls->periode_bulan ?: \App\Support\RbaPeriod::nextMonth(),
                 'seats' => $seats,
                 'kuota_maks' => (int) $cls->kuota_maks,
                 'is_full' => $seats <= 0,
+                'has_bookable' => $hasBookable,
                 'dates' => $sessionDates,
                 'select_url' => route('program.select', [
                     'program' => $p->id,
                     'study_class_id' => $cls->id,
-                    'periode' => $cls->periode_bulan ?: now()->addMonth()->format('Y-m'),
+                    'periode' => $cls->periode_bulan ?: \App\Support\RbaPeriod::nextMonth(),
                 ]),
             ];
         }
@@ -466,12 +468,20 @@
     </section>
 </main>
 
+@php
+    $dynName = $rbaSettings['name'] ?? 'Rumah Belajar Anakku (RBA)';
+    $dynAddr = $rbaSettings['address'] ?? 'Perumahan Sawangan Permai, Depok';
+    $dynWa = $rbaSettings['whatsapp'] ?? '0812-3456-7890';
+    $dynWaDigits = \App\Support\RbaPeriod::toWhatsappDigits($dynWa);
+    $dynEmail = $rbaSettings['email'] ?? 'halo@rumahbelajaranakku.id';
+    $dynWaHours = $rbaSettings['wa_hours'] ?? 'Senin - Sabtu, 08.00 - 20.00 WIB';
+@endphp
 <footer class="ed-footer">
     <div class="ed-container">
         <div class="ed-footer-grid">
             <div>
-                <img src="{{ asset('images/logo-rba.png') }}" alt="Rumah Belajar Anakku" class="ed-footer-logo" width="76" height="44">
-                <p>Bimbingan belajar di Perumahan Sawangan Permai, Depok untuk jenjang biMBA hingga SMA.</p>
+                <img src="{{ asset('images/logo-rba.png') }}" alt="{{ $dynName }}" class="ed-footer-logo" width="76" height="44">
+                <p>Bimbingan belajar di {{ $dynAddr }} untuk jenjang biMBA hingga SMA.</p>
             </div>
             <div>
                 <h3>Navigasi</h3>
@@ -484,20 +494,21 @@
                 </div>
             </div>
             <div>
-                <h3>Jam Layanan</h3>
+                <h3>Jam Belajar</h3>
                 <p>Senin - Jumat (WIB)<br>biMBA: 09.30-12.00<br>Sore: 16.30-18.00<br>Malam: 18.30-20.00</p>
             </div>
             <div>
-                <h3>Kontak &amp; Ketentuan</h3>
+                <h3>Kontak &amp; Layanan WA</h3>
                 <div class="ed-footer-links">
-                    <span>WhatsApp: 0812-3456-7890</span>
-                    <span>Email: halo@rumahbelajaranakku.id</span>
+                    <span>WhatsApp: {{ $dynWa }}</span>
+                    <span>Layanan WA: {{ $dynWaHours }}</span>
+                    <span>Email: {{ $dynEmail }}</span>
                     <button type="button" class="ed-footer-link" onclick="openEdModal('termsModal', this)">Ketentuan Layanan</button>
                 </div>
             </div>
         </div>
         <div class="ed-footer-bottom">
-            <span>&copy; 2026 Rumah Belajar Anakku.</span>
+            <span>&copy; {{ now()->year }} {{ $dynName }}.</span>
         </div>
     </div>
 </footer>
@@ -513,8 +524,8 @@
         </div>
         <div style="background: var(--ed-green-bg); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px;">
             <div style="font-size: 12.5px; font-weight: 700; color: var(--ed-green);">WhatsApp Resmi RBA</div>
-            <div class="tabular" style="font-size: 22px; font-weight: 800; color: var(--ed-green); margin: 2px 0;">0812-3456-7890</div>
-            <div style="font-size: 12.5px; color: var(--ed-green);">Senin - Sabtu, 08.00 - 20.00 WIB</div>
+            <div class="tabular" style="font-size: 22px; font-weight: 800; color: var(--ed-green); margin: 2px 0;">{{ $dynWa }}</div>
+            <div style="font-size: 12.5px; color: var(--ed-green);">{{ $dynWaHours }}</div>
         </div>
         <div class="ed-field">
             <label for="waTopic">Topik Pertanyaan</label>
@@ -522,7 +533,7 @@
         </div>
         <div class="ed-modal-foot">
             <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="closeEdModal('waModal')">Tutup</button>
-            <a id="waSendLink" href="https://wa.me/6281234567890?text=Halo%20admin%20RBA%2C%20saya%20ingin%20menanyakan%20jadwal%20kelas%20dan%20pendaftaran." target="_blank" rel="noopener" class="ed-btn ed-btn-yellow ed-btn-sm" onclick="updateWaHref()">Kirim Pesan WA</a>
+            <a id="waSendLink" href="https://wa.me/{{ $dynWaDigits }}?text=Halo%20admin%20RBA%2C%20saya%20ingin%20menanyakan%20jadwal%20kelas%20dan%20pendaftaran." target="_blank" rel="noopener" class="ed-btn ed-btn-yellow ed-btn-sm" onclick="updateWaHref()">Kirim Pesan WA</a>
         </div>
     </div>
 </div>
@@ -725,12 +736,15 @@ function renderPublicSchedule() {
     }
 
     list.innerHTML = filtered.map(item => {
-        const seatHtml = item.is_full
-            ? `<div class="ed-sched-seat full">Penuh (0/${item.kuota_maks})</div>`
-            : `<div class="ed-sched-seat open tabular">Sisa ${item.seats} dari ${item.kuota_maks} kursi</div>`;
+        const seatHtml = !item.has_bookable
+            ? `<div class="ed-sched-seat full">Belum ada tanggal</div>`
+            : (item.is_full
+                ? `<div class="ed-sched-seat full">Penuh (0/${item.kuota_maks})</div>`
+                : `<div class="ed-sched-seat open tabular">Sisa ${item.seats} dari ${item.kuota_maks} kursi</div>`);
 
-        const actionHtml = item.is_full
-            ? `<button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="openEdModal('waModal', this)">Tanya Alternatif</button>`
+        const waTopicText = `Halo admin RBA, saya ingin menanyakan alternatif kelas untuk ${item.class_name} (jenjang ${item.jenjang}, periode ${formatMonthLabel(item.periode)}).`;
+        const actionHtml = (item.is_full || !item.has_bookable)
+            ? `<button type="button" class="ed-btn ed-btn-outline ed-btn-sm" data-wa-topic="${esc(waTopicText)}" onclick="openEdModal('waModal', this, this.dataset.waTopic)">Tanya Alternatif</button>`
             : `<a href="${esc(item.select_url)}" class="ed-btn ed-btn-yellow ed-btn-sm">${item.butuh_penawaran ? 'Minta Penawaran' : 'Pilih Jadwal'}</a>`;
 
         const datesHtml = item.dates.length > 0
@@ -769,9 +783,17 @@ function stepQuote(delta) {
 }
 
 // Modal helpers with keyboard Escape and focus restore.
-function openEdModal(id, trigger) {
+const ED_WA_DIGITS = @json($dynWaDigits);
+
+function openEdModal(id, trigger, customTopic) {
     edModalTrigger = trigger || document.activeElement;
-    if (id === 'waModal') updateWaHref();
+    if (id === 'waModal') {
+        const topicInput = document.getElementById('waTopic');
+        if (topicInput) {
+            topicInput.value = customTopic || 'Halo admin RBA, saya ingin menanyakan jadwal kelas dan pendaftaran.';
+        }
+        updateWaHref();
+    }
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.add('open');
@@ -789,7 +811,7 @@ function updateWaHref() {
     const input = document.getElementById('waTopic');
     const link = document.getElementById('waSendLink');
     if (!input || !link) return;
-    link.href = 'https://wa.me/6281234567890?text=' + encodeURIComponent(input.value || 'Halo admin RBA');
+    link.href = 'https://wa.me/' + ED_WA_DIGITS + '?text=' + encodeURIComponent(input.value || 'Halo admin RBA');
 }
 
 document.addEventListener('keydown', e => {

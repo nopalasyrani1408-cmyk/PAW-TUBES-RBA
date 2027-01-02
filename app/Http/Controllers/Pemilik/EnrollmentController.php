@@ -45,7 +45,13 @@ class EnrollmentController extends Controller
         $trialRequests = TrialRequest::with('program')->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")->latest()->get();
         $waitlists = ClassWaitlist::with(['studyClass.program', 'student', 'user'])->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")->oldest()->get();
 
-        return view('pemilik.enrollments.index', compact('enrollments', 'classes', 'trialRequests', 'waitlists'));
+        $pendingCounts = [
+            'pengajuan' => Enrollment::where('status', 'menunggu_persetujuan')->count(),
+            'trial' => TrialRequest::where('status', 'menunggu')->count(),
+            'waitlist' => ClassWaitlist::where('status', 'menunggu')->count(),
+        ];
+
+        return view('pemilik.enrollments.index', compact('enrollments', 'classes', 'trialRequests', 'waitlists', 'pendingCounts'));
     }
 
     public function updateTrialStatus(Request $request, TrialRequest $trialRequest)
@@ -93,13 +99,15 @@ class EnrollmentController extends Controller
         $validated = $request->validate([
             'offered_study_class_id' => 'nullable|exists:study_classes,id',
             'offered_tarif' => 'nullable|numeric|min:0',
+            'offered_periode_bulan' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'jumlah_kunjungan' => 'nullable|integer|min:1|max:20',
             'offered_note' => 'required|string|max:400',
         ], [
             'offered_note.required' => 'Catatan alasan atau rincian tawaran alternatif wajib diisi.',
         ]);
 
         $altClass = !empty($validated['offered_study_class_id'])
-            ? StudyClass::findOrFail($validated['offered_study_class_id'])
+            ? StudyClass::with('sessions')->findOrFail($validated['offered_study_class_id'])
             : null;
 
         $res = $this->eligibilityService->offerAlternative(
@@ -107,7 +115,9 @@ class EnrollmentController extends Controller
             enrollment: $enrollment,
             alternativeClass: $altClass,
             offeredTarif: isset($validated['offered_tarif']) ? (int) $validated['offered_tarif'] : null,
-            note: $validated['offered_note']
+            note: $validated['offered_note'],
+            offeredPeriode: $validated['offered_periode_bulan'] ?? null,
+            jumlahKunjungan: isset($validated['jumlah_kunjungan']) ? (int) $validated['jumlah_kunjungan'] : null
         );
 
         return back()->with($res['ok'] ? 'success' : 'error', $res['message']);
@@ -126,7 +136,7 @@ class EnrollmentController extends Controller
         return back()->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
-    // Legacy route compatibility: approves queued requests atomically or moves an already-active student between classes.
+    // Moves an already-active student between classes using full eligibility validation (RBA-16).
     public function assignClass(Request $request, Enrollment $enrollment)
     {
         $request->validate([
@@ -140,23 +150,22 @@ class EnrollmentController extends Controller
             return back()->with($res['ok'] ? 'success' : 'error', $res['message']);
         }
 
-        $targetClass = StudyClass::findOrFail($request->study_class_id);
-        if ((int) $targetClass->program_id !== (int) $enrollment->program_id) {
-            return back()->with('error', 'Kelas tujuan tidak sesuai dengan program yang didaftarkan siswa.');
-        }
-
+        $targetClass = StudyClass::with('sessions')->findOrFail($request->study_class_id);
         if ((int) $enrollment->study_class_id === (int) $targetClass->id) {
             return back()->with('success', "Siswa {$enrollment->student->nama_siswa} sudah terdaftar di kelas {$targetClass->nama_kelas}.");
         }
 
-        $moved = DB::transaction(function () use ($enrollment, $targetClass) {
-            $lockedTarget = StudyClass::lockForUpdate()->find($targetClass->id);
-            if (!$lockedTarget || $lockedTarget->availableSeatsCount() <= 0) {
-                return false;
+        $moveResult = DB::transaction(function () use ($enrollment, $targetClass) {
+            $lockedEnr = Enrollment::lockForUpdate()->with(['student', 'program'])->findOrFail($enrollment->id);
+            $lockedTarget = StudyClass::lockForUpdate()->with('sessions')->findOrFail($targetClass->id);
+
+            $err = $this->eligibilityService->validateClassCandidate($lockedEnr->student, $lockedEnr->program, $lockedTarget, $lockedEnr->id);
+            if ($err !== null) {
+                return $err;
             }
 
-            $oldClassId = $enrollment->study_class_id;
-            $enrollment->update([
+            $oldClassId = $lockedEnr->study_class_id;
+            $lockedEnr->update([
                 'study_class_id' => $lockedTarget->id,
             ]);
 
@@ -165,13 +174,9 @@ class EnrollmentController extends Controller
             }
             $lockedTarget->syncRemainingQuota();
 
-            return true;
+            return ['ok' => true, 'message' => "Siswa {$lockedEnr->student->nama_siswa} berhasil dipindahkan ke kelas {$lockedTarget->nama_kelas}."];
         });
 
-        if (!$moved) {
-            return back()->with('error', 'Kuota kelas tujuan sudah penuh.');
-        }
-
-        return back()->with('success', "Siswa {$enrollment->student->nama_siswa} berhasil dipindahkan ke kelas {$targetClass->nama_kelas}.");
+        return back()->with($moveResult['ok'] ? 'success' : 'error', $moveResult['message']);
     }
 }

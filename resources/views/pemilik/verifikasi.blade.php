@@ -32,6 +32,8 @@
 @endif
 
 <form method="GET" action="{{ route('pemilik.verifikasi') }}" class="card" style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+    <a href="{{ route('pemilik.verifikasi', ['view' => 'queue']) }}" class="btn {{ ($viewMode ?? 'queue') === 'queue' && !request('status') && !request('process') ? 'btn-navy' : 'btn-outline' }} btn-sm">Antrean Periksa ({{ $queueCount ?? 0 }})</a>
+    <a href="{{ route('pemilik.verifikasi', ['view' => 'all']) }}" class="btn {{ ($viewMode ?? 'queue') === 'all' && !request('status') && !request('process') ? 'btn-navy' : 'btn-outline' }} btn-sm">Semua &amp; Riwayat</a>
     <select name="status" style="max-width: 220px;" aria-label="Filter status bayar">
         <option value="">Semua Status (Lunas / Belum Lunas)</option>
         <option value="belum_lunas" {{ request('status') === 'belum_lunas' ? 'selected' : '' }}>Belum Lunas</option>
@@ -86,15 +88,37 @@
                 </td>
                 <td>
                     @if(!$b->isLunas())
-                        <form method="POST" action="{{ route('pemilik.verifikasi.proses', $b) }}" style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
-                            @csrf
-                            <input type="text" name="bank_mutation_ref" placeholder="Ref mutasi bank (mis. TR-BCA-001)" style="height: 34px; font-size: 12px;">
-                            <input type="text" name="catatan" placeholder="Catatan / alasan penolakan (wajib jika tolak)" style="height: 34px; font-size: 12px;">
-                            <div style="display: flex; gap: 6px;">
-                                <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm" style="flex: 1;">Konfirmasi Lunas</button>
-                                <button type="submit" name="aksi" value="tolak" class="btn btn-danger-soft btn-sm">Tolak Bukti</button>
-                            </div>
-                        </form>
+                        @php
+                            $pendingAttempt = $b->paymentAttempts->where('method', 'transfer_bank')->where('status', 'pending')->first();
+                        @endphp
+                        @if($b->payment_process_status === 'bukti_sedang_diperiksa')
+                            <form method="POST" action="{{ route('pemilik.verifikasi.proses', $b) }}" style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
+                                @csrf
+                                <input type="hidden" name="mode" value="proof">
+                                <input type="hidden" name="locked_version" value="{{ $b->locked_version ?? 1 }}">
+                                @if($pendingAttempt)
+                                    <input type="hidden" name="payment_attempt_id" value="{{ $pendingAttempt->id }}">
+                                @endif
+                                <input type="text" name="bank_mutation_ref" placeholder="Ref mutasi bank (mis. TR-BCA-001)" style="height: 34px; font-size: 12px;">
+                                <input type="text" name="catatan" placeholder="Catatan / alasan penolakan (wajib jika tolak)" style="height: 34px; font-size: 12px;">
+                                <div style="display: flex; gap: 6px;">
+                                    <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm" style="flex: 1;">Konfirmasi Lunas</button>
+                                    <button type="submit" name="aksi" value="tolak" class="btn btn-danger-soft btn-sm">Tolak Bukti</button>
+                                </div>
+                            </form>
+                        @else
+                            <details>
+                                <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Catat Mutasi Manual</summary>
+                                <form method="POST" action="{{ route('pemilik.verifikasi.proses', $b) }}" style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 230px;">
+                                    @csrf
+                                    <input type="hidden" name="mode" value="manual">
+                                    <input type="hidden" name="locked_version" value="{{ $b->locked_version ?? 1 }}">
+                                    <input type="text" name="bank_mutation_ref" placeholder="Ref mutasi bank (wajib)" required style="height: 34px; font-size: 12px;">
+                                    <input type="text" name="catatan" placeholder="Catatan verifikasi" style="height: 34px; font-size: 12px;">
+                                    <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm">Konfirmasi Lunas Manual</button>
+                                </form>
+                            </details>
+                        @endif
                     @else
                         <div class="text-green" style="font-size: 12.5px; font-weight: 700;">Lunas{{ $b->receipt_number ? ' (' . $b->receipt_number . ')' : '' }}</div>
                         <div style="font-size: 11.5px; color: var(--rba-text-muted);">{{ $b->bank_mutation_ref ?: ($b->payment_method === 'qris_midtrans' ? 'QRIS Midtrans' : ($b->payment_method === 'transfer_bank' ? 'Transfer Bank' : 'Terverifikasi')) }}</div>
@@ -102,7 +126,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="6" class="empty-state"><strong>Tidak ada tagihan pada filter ini</strong></td></tr>
+            <tr><td colspan="6" class="empty-state"><strong>{{ ($viewMode ?? 'queue') === 'queue' ? 'Tidak ada bukti transfer yang sedang menunggu pemeriksaan' : 'Tidak ada tagihan pada filter ini' }}</strong>@if(($viewMode ?? 'queue') === 'queue') <div style="margin-top: 8px;"><a href="{{ route('pemilik.verifikasi', ['view' => 'all']) }}" class="btn btn-outline btn-sm">Lihat Semua &amp; Riwayat</a></div> @endif</td></tr>
             @endforelse
         </tbody>
     </table>

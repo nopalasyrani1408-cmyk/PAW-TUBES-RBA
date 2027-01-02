@@ -27,6 +27,9 @@ use App\Services\BillingSettlementService;
 use App\Services\EmailNotificationService;
 use App\Services\EnrollmentEligibilityService;
 use App\Services\MidtransQrisService;
+use App\Services\PricingCalculatorService;
+use App\Services\StudentLifecycleService;
+use App\Support\RbaPeriod;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +43,9 @@ class PortalWaliController extends Controller
         private EnrollmentEligibilityService $eligibilityService,
         private MidtransQrisService $midtransService,
         private BillingSettlementService $settlementService,
-        private EmailNotificationService $emailService
+        private EmailNotificationService $emailService,
+        private PricingCalculatorService $pricingCalculator,
+        private StudentLifecycleService $lifecycleService
     ) {}
 
     public function dashboard(Request $request)
@@ -74,8 +79,7 @@ class PortalWaliController extends Controller
 
             $upcomingSessions = ClassSession::with('studyClass.program')
                 ->whereIn('study_class_id', $classIds)
-                ->where('status', '!=', 'dibatalkan')
-                ->whereDate('tanggal', '>=', now()->toDateString())
+                ->upcomingActive()
                 ->orderBy('tanggal')
                 ->orderBy('jam_mulai')
                 ->take(5)
@@ -173,10 +177,22 @@ class PortalWaliController extends Controller
                 ->unique('study_class_id');
             foreach ($activeEnrollments as $enr) {
                 $totalQuota = max(1, (int) ($enr->program->jumlah_pertemuan ?? 8) * max(1, (int) ($enr->paket_bulan ?? 1)));
-                $usedCount = ClassSession::where('study_class_id', $enr->study_class_id)
+                // Scope counted sessions strictly to this enrollment's effective start date (RBA-23).
+                $effectiveStart = null;
+                if ($enr->first_paid_at) {
+                    $effectiveStart = $enr->first_paid_at->toDateString();
+                } elseif (RbaPeriod::isValidMonth($enr->periode_bulan)) {
+                    $effectiveStart = RbaPeriod::parseMonth($enr->periode_bulan)?->toDateString();
+                }
+
+                $usedQuery = ClassSession::where('study_class_id', $enr->study_class_id)
                     ->where('status', 'selesai')
-                    ->where('sesi_dihitung', true)
-                    ->count();
+                    ->where('sesi_dihitung', true);
+                if ($effectiveStart !== null) {
+                    $usedQuery->whereDate('tanggal', '>=', $effectiveStart);
+                }
+                $usedCount = $usedQuery->count();
+
                 $sessionTrackers->push([
                     'enrollment' => $enr,
                     'class_name' => $enr->studyClass->nama_kelas ?? $enr->program->nama_program,
@@ -258,7 +274,7 @@ class PortalWaliController extends Controller
         $selectedProgram = $programs->firstWhere('id', $selectedProgramId) ?? $programs->first();
         $selectedStudyClassId = (int) ($request->query('study_class_id') ?: old('study_class_id') ?: session('selected_study_class_id') ?: 0);
         $rawPeriode = (string) ($request->query('periode') ?: old('periode_bulan') ?: session('selected_periode_bulan') ?: '');
-        $selectedPeriode = preg_match('/^\d{4}-\d{2}$/', $rawPeriode) ? $rawPeriode : now()->addMonth()->format('Y-m');
+        $selectedPeriode = RbaPeriod::isValidMonth($rawPeriode) ? $rawPeriode : RbaPeriod::nextMonth();
 
         $studentIds = $students->pluck('id');
         $enrollments = Enrollment::whereIn('student_id', $studentIds)
@@ -300,14 +316,57 @@ class PortalWaliController extends Controller
         ));
     }
 
+    public function estimateDaftar(Request $request)
+    {
+        $validated = $request->validate([
+            'program_id' => 'required|exists:programs,id',
+            'paket_bulan' => 'nullable|in:1,3,6',
+            'jumlah_kunjungan' => 'nullable|integer|min:1|max:20',
+            'pilih_modul' => 'nullable|boolean',
+            'promo_code' => 'nullable|string|max:40',
+            'use_sibling_discount' => 'nullable|boolean',
+            'use_referral_credit' => 'nullable|boolean',
+        ]);
+
+        $program = Program::findOrFail($validated['program_id']);
+        $calc = $this->pricingCalculator->calculate(
+            program: $program,
+            wali: Auth::user(),
+            customTarif: null,
+            paketBulan: (int) ($validated['paket_bulan'] ?? 1),
+            jumlahKunjungan: isset($validated['jumlah_kunjungan']) ? (int) $validated['jumlah_kunjungan'] : null,
+            pilihModul: (bool) ($validated['pilih_modul'] ?? false),
+            promoCode: $validated['promo_code'] ?? null,
+            useSiblingDiscount: (bool) ($validated['use_sibling_discount'] ?? false),
+            useReferralCredit: (bool) ($validated['use_referral_credit'] ?? false)
+        );
+
+        return response()->json([
+            'is_per_session' => $calc['is_per_session'],
+            'tarif_satuan' => $calc['tarif_satuan'],
+            'qty' => $calc['qty'],
+            'harga_dasar' => $calc['harga_dasar'],
+            'biaya_modul' => $calc['biaya_modul'],
+            'diskon_paket' => $calc['diskon_paket'],
+            'diskon_saudara' => $calc['diskon_saudara'],
+            'diskon_promo' => $calc['diskon_promo'],
+            'referral_credit_used' => $calc['referral_credit_used'],
+            'diskon_total' => $calc['diskon_total'],
+            'total_akhir' => $calc['total_akhir'],
+            'promo_status' => $calc['promo_status'],
+            'promo_message' => $calc['promo_message'],
+        ]);
+    }
+
     public function storeDaftar(Request $request)
     {
         $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
             'program_id' => 'required|exists:programs,id',
             'study_class_id' => 'nullable|exists:study_classes,id',
-            'periode_bulan' => 'nullable|date_format:Y-m',
+            'periode_bulan' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'paket_bulan' => 'nullable|in:1,3,6',
+            'jumlah_kunjungan' => 'nullable|integer|min:1|max:20',
             'promo_code' => 'nullable|string|max:40',
             'use_sibling_discount' => 'nullable|boolean',
             'use_referral_credit' => 'nullable|boolean',
@@ -317,6 +376,7 @@ class PortalWaliController extends Controller
         ], [
             'student_id.required' => 'Pilih nama anak terlebih dahulu.',
             'program_id.required' => 'Pilih program belajar yang diinginkan.',
+            'periode_bulan.regex' => 'Format periode belajar tidak valid.',
         ]);
 
         $student = Student::findOrFail($validated['student_id']);
@@ -339,7 +399,7 @@ class PortalWaliController extends Controller
             return back()->withErrors(['study_class_id' => 'Pilih salah satu jadwal kelas yang tersedia sebelum mengajukan kelas.'])->withInput();
         }
 
-        $periode = ($validated['periode_bulan'] ?? null) ?: ($studyClass?->periode_bulan ?: now()->addMonth()->format('Y-m'));
+        $periode = ($validated['periode_bulan'] ?? null) ?: ($studyClass?->periode_bulan ?: RbaPeriod::nextMonth());
 
         $result = $this->eligibilityService->submitRequest(
             actor: Auth::user(),
@@ -354,7 +414,8 @@ class PortalWaliController extends Controller
             paketBulan: (int) ($validated['paket_bulan'] ?? 1),
             promoCode: $validated['promo_code'] ?? null,
             useSiblingDiscount: (bool) ($validated['use_sibling_discount'] ?? false),
-            useReferralCredit: (bool) ($validated['use_referral_credit'] ?? false)
+            useReferralCredit: (bool) ($validated['use_referral_credit'] ?? false),
+            jumlahKunjungan: isset($validated['jumlah_kunjungan']) ? (int) $validated['jumlah_kunjungan'] : null
         );
 
         if (!$result['ok']) {
@@ -378,6 +439,16 @@ class PortalWaliController extends Controller
         $this->authorizeStudentOwner($student);
 
         $cls = StudyClass::findOrFail($validated['study_class_id']);
+        if ($cls->status_terbit !== 'dibuka') {
+            return back()->with('error', "Kelas {$cls->nama_kelas} sedang tidak dibuka untuk daftar tunggu.");
+        }
+        if ($cls->jenjang && $cls->jenjang !== 'Semua' && $cls->jenjang !== $student->jenjang) {
+            return back()->with('error', "Jenjang kelas {$cls->nama_kelas} ({$cls->jenjang}) tidak sesuai dengan jenjang {$student->nama_siswa} ({$student->jenjang}).");
+        }
+        if ($cls->availableSeatsCount() > 0) {
+            return back()->with('error', "Kelas {$cls->nama_kelas} masih memiliki {$cls->availableSeatsCount()} kursi tersedia. Silakan ajukan pendaftaran biasa.");
+        }
+
         $exists = ClassWaitlist::where('student_id', $student->id)
             ->where('study_class_id', $cls->id)
             ->where('status', 'menunggu')
@@ -434,6 +505,7 @@ class PortalWaliController extends Controller
             'alasan_keputusan' => 'Ditarik oleh Wali Murid sebelum persetujuan.',
         ]);
 
+        $this->eligibilityService->releasePromoAndCredit($enrollment, Auth::id());
         AuditLog::record(Auth::id(), 'enrollment_withdrawn', 'Enrollment', $enrollment->id);
 
         return back()->with('success', "Pengajuan {$enrollment->kode_pendaftaran} berhasil dibatalkan tanpa tagihan.");
@@ -525,7 +597,7 @@ class PortalWaliController extends Controller
 
         $sessions = ClassSession::with('studyClass')
             ->whereIn('study_class_id', $classIds)
-            ->where('status', 'terjadwal')
+            ->upcomingActive()
             ->orderBy('tanggal')
             ->orderBy('jam_mulai')
             ->get();
@@ -599,6 +671,16 @@ class PortalWaliController extends Controller
 
         $jenisProgram = $enrollment->program->jenis_program;
 
+        // Check duplicate open/recorded request before saving either Reguler absence or Private reschedule (RBA-26).
+        $openExists = SessionRequest::where('class_session_id', $session->id)
+            ->where('student_id', $student->id)
+            ->whereIn('status', ['menunggu', 'dicatat'])
+            ->exists();
+
+        if ($openExists) {
+            return back()->with('error', 'Sudah ada laporan izin atau permintaan ganti jadwal untuk sesi ini.');
+        }
+
         // Reguler absence is recorded without individual makeup day (FR-13, U21).
         if ($validated['jenis'] === 'izin_reguler' || $jenisProgram === 'Reguler') {
             SessionRequest::create([
@@ -616,17 +698,8 @@ class PortalWaliController extends Controller
 
         // Private reschedule requires H-1 notice; on day H direct Wali to contact RBA (FR-13, U21).
         $sessionDate = $session->tanggal->copy()->startOfDay();
-        if ($sessionDate->lte(now()->startOfDay())) {
+        if ($sessionDate->lte(RbaPeriod::now()->startOfDay())) {
             return back()->with('error', 'Permintaan ganti jadwal Privat hanya tersedia maksimal H-1. Untuk perubahan hari H, silakan Hubungi RBA via WhatsApp.');
-        }
-
-        $openExists = SessionRequest::where('class_session_id', $session->id)
-            ->where('student_id', $student->id)
-            ->where('status', 'menunggu')
-            ->exists();
-
-        if ($openExists) {
-            return back()->with('error', 'Sudah ada satu permintaan ganti jadwal terbuka untuk sesi ini.');
         }
 
         $req = SessionRequest::create([
@@ -709,11 +782,14 @@ class PortalWaliController extends Controller
         }
 
         $attempt = $this->midtransService->getOrCreateActiveQris($billing);
-        $qrSvg = $this->midtransService->renderQrSvg($attempt->qris_payload ?: $attempt->order_id);
-        $isSandboxMode = !$this->midtransService->isLiveConfigured();
-        $isMidtransSandboxKey = $this->midtransService->isLiveConfigured() && !config('services.midtrans.is_production');
+        $midtransMode = $this->midtransService->mode();
+        $isSandboxMode = $midtransMode === 'demo_local';
+        $isMidtransSandboxKey = $midtransMode === 'sandbox';
+        $qrSvg = in_array($attempt->status, ['failed', 'uncertain'], true)
+            ? null
+            : $this->midtransService->renderQrSvg($attempt->qris_payload ?: $attempt->order_id);
 
-        return view('wali.bayar-qris', compact('billing', 'attempt', 'qrSvg', 'isSandboxMode', 'isMidtransSandboxKey'));
+        return view('wali.bayar-qris', compact('billing', 'attempt', 'qrSvg', 'isSandboxMode', 'isMidtransSandboxKey', 'midtransMode'));
     }
 
     public function checkQrisStatus(Billing $billing)
@@ -730,10 +806,9 @@ class PortalWaliController extends Controller
             return redirect()->route('wali.tagihan.receipt', $billing)->with('success', $res['message']);
         }
 
-        return redirect()->route('wali.tagihan.qris', $billing)->with(
-            $res['status'] === 'expired' ? 'error' : 'success',
-            $res['message']
-        );
+        $flashType = in_array($res['status'], ['expired', 'needs_review', 'failed'], true) ? 'error' : 'info';
+
+        return redirect()->route('wali.tagihan.qris', $billing)->with($flashType, $res['message']);
     }
 
     public function regenerateQris(Billing $billing)
@@ -843,11 +918,28 @@ class PortalWaliController extends Controller
             'bukti_transfer.max' => 'Ukuran berkas maksimal 5 MB.',
         ]);
 
-        // Cancel pending QRIS attempts when switching cleanly to transfer before QR payment.
-        $billing->paymentAttempts()
+        // Check live provider status before cancelling any active QRIS on switch to bank transfer (RBA-10).
+        $activeQrisList = $billing->paymentAttempts()
             ->where('method', 'qris_midtrans')
             ->where('status', 'pending')
-            ->update(['status' => 'expired']);
+            ->get();
+
+        foreach ($activeQrisList as $qrisAttempt) {
+            if ($qrisAttempt->expires_at && $qrisAttempt->expires_at->isFuture()) {
+                $statusCheck = $this->midtransService->checkStatus($qrisAttempt);
+                if ($statusCheck['status'] === 'settlement') {
+                    return redirect()->route('wali.tagihan.receipt', $billing)
+                        ->with('success', 'Pembayaran QRIS Anda baru saja terkonfirmasi Lunas. Tidak perlu mengunggah bukti transfer.');
+                }
+                if ($statusCheck['status'] === 'needs_review') {
+                    return redirect()->route('wali.tagihan.show', $billing)
+                        ->with('error', 'Transaksi QRIS sedang ditinjau Pemilik. Unggah bukti ditahan sementara.');
+                }
+                $this->midtransService->cancelActiveQris($qrisAttempt);
+            } else {
+                $qrisAttempt->update(['status' => 'expired']);
+            }
+        }
 
         // Store uploaded proof in private storage with randomized filename (NFR-03).
         $file = $request->file('bukti_transfer');
@@ -967,12 +1059,14 @@ class PortalWaliController extends Controller
         $user = Auth::user();
         $request->merge([
             'name' => preg_replace('/\s+/', ' ', trim((string) $request->input('name'))),
-            'no_hp' => preg_replace('/\s+/', '', trim((string) $request->input('no_hp'))),
+            'no_hp' => RbaPeriod::normalizePhone($request->input('no_hp')),
         ]);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'no_hp' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-]{8,20}$/'],
+            'no_hp' => ['required', 'string', 'max:20', 'regex:/^0[0-9]{8,14}$/'],
+        ], [
+            'no_hp.regex' => 'Format nomor WhatsApp tidak valid (gunakan 08xx atau +62xx).',
         ]);
 
         $user->update($validated);
@@ -1043,7 +1137,7 @@ class PortalWaliController extends Controller
             $next++;
         } while (Student::where('nis', $nis)->exists());
 
-        Student::create([
+        $createdChild = Student::create([
             'user_id' => $user->id,
             'nis' => $nis,
             'nama_siswa' => trim($validated['nama_siswa']),
@@ -1057,12 +1151,16 @@ class PortalWaliController extends Controller
             'status_aktif' => true,
         ]);
 
-        $targetParams = session('selected_program_id')
-            ? ['program_id' => session('selected_program_id')]
-            : [];
+        // Auto-select the newly created child across session and redirect params (RBA-27).
+        $request->session()->put('wali_selected_student_id', $createdChild->id);
+
+        $targetParams = ['student_id' => $createdChild->id];
+        if (session('selected_program_id')) {
+            $targetParams['program_id'] = session('selected_program_id');
+        }
 
         return redirect()->route('wali.daftar', $targetParams)
-            ->with('success', "Profil anak {$validated['nama_siswa']} berhasil ditambahkan. Sekarang pilih jadwal kelas yang sesuai lalu klik Ajukan Kelas.");
+            ->with('success', "Profil anak {$createdChild->nama_siswa} berhasil ditambahkan dan dipilih. Sekarang pilih jadwal kelas yang sesuai lalu klik Ajukan Kelas.");
     }
 
     public function updateChild(Request $request, Student $student)
@@ -1119,15 +1217,15 @@ class PortalWaliController extends Controller
             return back()->with('error', "Selesaikan tagihan Belum Lunas {$student->nama_siswa} terlebih dahulu sebelum menonaktifkan profil.");
         }
 
-        $student->update([
-            'status_aktif' => false,
-            'berhenti_at' => now()->toDateString(),
-            'alasan_berhenti' => 'Dinonaktifkan oleh Wali Murid melalui halaman Profil.',
-        ]);
+        $res = $this->lifecycleService->stop(
+            $student,
+            RbaPeriod::now()->toDateString(),
+            'Dinonaktifkan oleh Wali Murid melalui halaman Profil.',
+            Auth::id(),
+            'wali'
+        );
 
-        AuditLog::record(Auth::id(), 'child_deactivated', 'Student', $student->id, 'Dinonaktifkan oleh wali');
-
-        return back()->with('success', "Profil {$student->nama_siswa} dinonaktifkan. Tagihan SPP bulan berikutnya tidak akan diterbitkan.");
+        return back()->with('success', $res['message']);
     }
 
     public function storeTestimonial(Request $request)

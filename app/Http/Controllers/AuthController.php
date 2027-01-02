@@ -57,20 +57,34 @@ class AuthController extends Controller
             ->take(3)
             ->get();
 
-        return view('beranda', compact('programs', 'activeStudentsCount', 'openClassesCount', 'termsText', 'testimonials', 'tutors', 'activePromos'));
+        $rbaSettings = [
+            'name' => AppSetting::getValue('rba_name', 'Rumah Belajar Anakku (RBA)'),
+            'address' => AppSetting::getValue('rba_address', 'Perumahan Sawangan Permai, Depok'),
+            'whatsapp' => AppSetting::getValue('rba_whatsapp', '0812-3456-7890'),
+            'email' => AppSetting::getValue('rba_email', 'halo@rumahbelajaranakku.id'),
+            'wa_hours' => AppSetting::getValue('rba_wa_hours', 'Senin - Sabtu, 08.00 - 20.00 WIB'),
+        ];
+
+        return view('beranda', compact('programs', 'activeStudentsCount', 'openClassesCount', 'termsText', 'testimonials', 'tutors', 'activePromos', 'rbaSettings'));
     }
 
     public function storeTrialRequest(Request $request)
     {
+        $request->merge([
+            'no_wa' => \App\Support\RbaPeriod::normalizePhone($request->input('no_wa')),
+        ]);
+
         $validated = $request->validate([
             'nama_wali' => 'required|string|max:120',
-            'no_wa' => 'required|string|max:30',
+            'no_wa' => ['required', 'string', 'max:30', 'regex:/^0[0-9]{8,14}$/'],
             'email' => 'nullable|email|max:160',
             'nama_anak' => 'required|string|max:120',
             'jenjang' => 'required|in:Bimba,SD,SMP,SMA',
             'program_id' => 'nullable|exists:programs,id',
             'jadwal_pilihan' => 'nullable|string|max:120',
             'catatan' => 'nullable|string|max:400',
+        ], [
+            'no_wa.regex' => 'Format nomor WhatsApp tidak valid (gunakan 08xx atau +62xx).',
         ]);
 
         $trial = TrialRequest::create($validated + ['status' => 'menunggu']);
@@ -152,8 +166,12 @@ class AuthController extends Controller
         $selectedProgram = session('selected_program_id')
             ? Program::find(session('selected_program_id'))
             : null;
+        $selectedStudyClass = session('selected_study_class_id')
+            ? StudyClass::find(session('selected_study_class_id'))
+            : null;
+        $selectedPeriode = session('selected_periode_bulan');
 
-        return view('auth.login', compact('selectedProgram'));
+        return view('auth.login', compact('selectedProgram', 'selectedStudyClass', 'selectedPeriode'));
     }
 
     public function login(Request $request)
@@ -226,11 +244,16 @@ class AuthController extends Controller
         }
 
         $termsText = AppSetting::termsText();
+        $privacyText = AppSetting::privacyText();
         $selectedProgram = session('selected_program_id')
             ? Program::find(session('selected_program_id'))
             : null;
+        $selectedStudyClass = session('selected_study_class_id')
+            ? StudyClass::find(session('selected_study_class_id'))
+            : null;
+        $selectedPeriode = session('selected_periode_bulan');
 
-        return view('auth.register', compact('termsText', 'selectedProgram'));
+        return view('auth.register', compact('termsText', 'privacyText', 'selectedProgram', 'selectedStudyClass', 'selectedPeriode'));
     }
 
     public function register(Request $request)
@@ -238,13 +261,13 @@ class AuthController extends Controller
         $request->merge([
             'name' => preg_replace('/\s+/', ' ', trim((string) $request->input('name'))),
             'email' => strtolower(trim((string) $request->input('email'))),
-            'no_hp' => preg_replace('/\s+/', '', trim((string) $request->input('no_hp'))),
+            'no_hp' => \App\Support\RbaPeriod::normalizePhone($request->input('no_hp')),
         ]);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'no_hp' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-]{8,20}$/'],
+            'no_hp' => ['required', 'string', 'max:20', 'regex:/^0[0-9]{8,14}$/'],
             'password' => 'required|string|min:8|confirmed',
             'accept_terms' => 'accepted',
         ], [
@@ -253,7 +276,7 @@ class AuthController extends Controller
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.',
             'no_hp.required' => 'Nomor WhatsApp wajib diisi.',
-            'no_hp.regex' => 'Format nomor WhatsApp tidak valid (8 hingga 20 digit).',
+            'no_hp.regex' => 'Format nomor WhatsApp tidak valid (gunakan 08xx atau +62xx, minimal 9 digit).',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Kata sandi belum sama.',
@@ -576,15 +599,22 @@ class AuthController extends Controller
 
         $drafts = Enrollment::whereIn('student_id', $studentIds)
             ->where('status', 'draf')
-            ->with(['student', 'program'])
+            ->with(['student', 'program', 'studyClass'])
             ->get();
 
         foreach ($drafts as $draft) {
-            $draft->update(['status' => 'menunggu_persetujuan']);
+            $note = 'Draf aktif setelah wali menyetujui ketentuan.';
+            if ($draft->studyClass && $draft->studyClass->availableSeatsCount() <= 0) {
+                $note = 'Perhatian: kursi kelas pilihan awal sudah penuh saat aktivasi. Tawarkan jadwal alternatif kepada wali.';
+            }
+            $draft->update([
+                'status' => 'menunggu_persetujuan',
+                'alasan_keputusan' => $note,
+            ]);
             $this->emailService->notifyPemilik(
                 eventKey: 'draft_activated_owner',
                 subject: "Pengajuan Draf Aktif {$draft->kode_pendaftaran} ({$draft->student->nama_siswa})",
-                bodySummary: "Wali telah mengaktifkan akun dan menyetujui ketentuan. Pengajuan {$draft->kode_pendaftaran} kini masuk antrean persetujuan kelas.",
+                bodySummary: "Wali telah mengaktifkan akun dan menyetujui ketentuan. Pengajuan {$draft->kode_pendaftaran} kini masuk antrean persetujuan kelas. {$note}",
                 actionUrl: route('pemilik.enrollments.index'),
                 actionLabel: 'Tinjau Antrean'
             );

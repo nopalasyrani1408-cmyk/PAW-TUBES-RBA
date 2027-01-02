@@ -24,6 +24,8 @@ class ClassSession extends Model
         'sesi_dihitung',
         'honor_tentor',
         'honor_dibayar',
+        'honor_terutang',
+        'honor_expense_id',
         'replaced_session_id',
         'catatan_perubahan',
         'materi_harian',
@@ -36,6 +38,7 @@ class ClassSession extends Model
             'tanggal' => 'date',
             'sesi_dihitung' => 'boolean',
             'honor_dibayar' => 'boolean',
+            'honor_terutang' => 'boolean',
         ];
     }
 
@@ -62,5 +65,34 @@ class ClassSession extends Model
     public function jamRangeWib(): string
     {
         return str_replace(':', '.', $this->jam_mulai) . ' - ' . str_replace(':', '.', $this->jam_selesai) . ' WIB';
+    }
+
+    public function scopeUpcomingActive($query, ?\Carbon\CarbonInterface $now = null)
+    {
+        $ref = \App\Support\RbaPeriod::now($now);
+        $today = $ref->toDateString();
+        $time = $ref->format('H:i');
+
+        return $query->where('status', 'terjadwal')
+            ->where(function ($q) use ($today, $time) {
+                $q->whereDate('tanggal', '>', $today)
+                    ->orWhere(function ($q2) use ($today, $time) {
+                        $q2->whereDate('tanggal', '=', $today)
+                            ->where('jam_selesai', '>=', $time);
+                    });
+            });
+    }
+
+    public function isInProgress(?\Carbon\CarbonInterface $now = null): bool
+    {
+        if ($this->status !== 'terjadwal') {
+            return false;
+        }
+        $ref = \App\Support\RbaPeriod::now($now);
+        if ($this->tanggal->toDateString() !== $ref->toDateString()) {
+            return false;
+        }
+        $t = $ref->format('H:i');
+        return $this->jam_mulai <= $t && $t <= $this->jam_selesai;
     }
 }

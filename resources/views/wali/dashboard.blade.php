@@ -371,10 +371,25 @@
                                     Periode {{ $sbPeriode }}
                                     @if($sb->jatuh_tempo) &middot; Batas bayar {{ $sb->jatuh_tempo->translatedFormat('d M Y') }} @endif
                                 </div>
+                                @if($sb->payment_process_status === 'bukti_ditolak' && $sb->rejection_reason)
+                                    <div style="font-size: 11.5px; color: var(--rba-status-danger); margin-top: 2px;">Alasan ditolak: {{ $sb->rejection_reason }}</div>
+                                @elseif($sb->payment_process_status === 'bukti_sedang_diperiksa')
+                                    <div style="font-size: 11.5px; color: var(--rba-brand-primary); margin-top: 2px;">Bukti sedang diperiksa. Anda tidak perlu membayar lagi.</div>
+                                @elseif($sb->payment_process_status === 'perlu_pemeriksaan_selisih')
+                                    <div style="font-size: 11.5px; color: var(--rba-status-warning); margin-top: 2px;">Transaksi sedang ditinjau Pemilik.</div>
+                                @endif
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <strong class="tabular text-navy">Rp {{ number_format($sb->total_bayar, 0, ',', '.') }}</strong>
-                                <a href="{{ route('wali.tagihan.show', $sb) }}" class="btn btn-amber btn-sm">Bayar</a>
+                                @if($sb->payment_process_status === 'bukti_sedang_diperiksa')
+                                    <a href="{{ route('wali.tagihan.show', $sb) }}" class="btn btn-outline btn-sm">Lihat Status</a>
+                                @elseif($sb->payment_process_status === 'perlu_pemeriksaan_selisih')
+                                    <a href="{{ route('wali.tagihan.show', $sb) }}" class="btn btn-soft btn-sm">Hubungi Pemilik</a>
+                                @elseif($sb->payment_process_status === 'bukti_ditolak')
+                                    <a href="{{ route('wali.tagihan.transfer', $sb) }}" class="btn btn-danger-soft btn-sm">Perbaiki Bukti</a>
+                                @else
+                                    <a href="{{ route('wali.tagihan.show', $sb) }}" class="btn btn-amber btn-sm">Bayar</a>
+                                @endif
                             </div>
                         </div>
                     @endforeach

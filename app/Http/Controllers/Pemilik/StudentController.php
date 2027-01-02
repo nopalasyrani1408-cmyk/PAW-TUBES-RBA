@@ -12,6 +12,8 @@ use App\Models\StudyClass;
 use App\Models\User;
 use App\Services\EmailNotificationService;
 use App\Services\EnrollmentEligibilityService;
+use App\Services\StudentLifecycleService;
+use App\Support\RbaPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,12 +24,13 @@ class StudentController extends Controller
 {
     public function __construct(
         private EnrollmentEligibilityService $eligibilityService,
-        private EmailNotificationService $emailService
+        private EmailNotificationService $emailService,
+        private StudentLifecycleService $lifecycleService
     ) {}
 
     public function index(Request $request)
     {
-        $query = Student::with(['wali', 'enrollments.studyClass', 'activeUnpaidBillings']);
+        $query = Student::with(['wali', 'enrollments.studyClass', 'activeUnpaidBillings', 'certificates']);
 
         if ($request->filled('search')) {
             $s = trim((string) $request->search);
@@ -53,6 +56,7 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge(['no_wa_ortu' => RbaPeriod::normalizePhone($request->input('no_wa_ortu'))]);
         $validated = $request->validate([
             'user_id' => 'nullable|exists:users,id',
             'nama_siswa' => 'required|string|max:255',
@@ -60,7 +64,7 @@ class StudentController extends Controller
             'jenjang' => 'required|in:Bimba,SD,SMP,SMA',
             'asal_sekolah' => 'nullable|string|max:255',
             'nama_ortu' => 'required|string|max:255',
-            'no_wa_ortu' => 'required|string|max:20',
+            'no_wa_ortu' => ['required', 'string', 'max:20', 'regex:/^0[0-9]{8,14}$/'],
             'tanggal_gajian_ortu' => 'required|in:25,28,1,5',
             'alamat' => 'nullable|string',
         ], [
@@ -68,6 +72,7 @@ class StudentController extends Controller
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh di masa depan.',
             'nama_ortu.required' => 'Nama orang tua wajib diisi.',
             'no_wa_ortu.required' => 'Nomor WhatsApp orang tua wajib diisi.',
+            'no_wa_ortu.regex' => 'Format nomor WhatsApp tidak valid (gunakan 08xx atau +62xx).',
         ]);
 
         // Prevent duplicate child profile within the same linked family (FR-02).
@@ -95,12 +100,13 @@ class StudentController extends Controller
     {
         $request->merge([
             'email_wali' => strtolower(trim((string) $request->input('email_wali'))),
+            'no_wa_wali' => RbaPeriod::normalizePhone($request->input('no_wa_wali')),
         ]);
 
         $validated = $request->validate([
             'email_wali' => 'required|email|max:255',
             'nama_wali' => 'required|string|max:255',
-            'no_wa_wali' => 'required|string|max:20',
+            'no_wa_wali' => ['required', 'string', 'max:20', 'regex:/^0[0-9]{8,14}$/'],
             'student_id' => 'nullable|exists:students,id',
             'nama_siswa' => 'nullable|string|max:255',
             'tanggal_lahir' => 'nullable|date|before_or_equal:today',
@@ -108,10 +114,11 @@ class StudentController extends Controller
             'asal_sekolah' => 'nullable|string|max:255',
             'program_id' => 'required|exists:programs,id',
             'study_class_id' => 'nullable|exists:study_classes,id',
-            'periode_bulan' => 'nullable|date_format:Y-m',
+            'periode_bulan' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'catatan_wali' => 'nullable|string|max:500',
         ], [
             'email_wali.required' => 'Email wali wajib diisi untuk mencari akun atau mengirim undangan.',
+            'no_wa_wali.regex' => 'Format nomor WhatsApp tidak valid (gunakan 08xx atau +62xx).',
             'program_id.required' => 'Program belajar wajib dipilih.',
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh di masa depan.',
         ]);
@@ -184,7 +191,7 @@ class StudentController extends Controller
 
         $program = Program::findOrFail($validated['program_id']);
         $studyClass = !empty($validated['study_class_id']) ? StudyClass::find($validated['study_class_id']) : null;
-        $periode = ($validated['periode_bulan'] ?? null) ?: ($studyClass?->periode_bulan ?: now()->addMonth()->format('Y-m'));
+        $periode = ($validated['periode_bulan'] ?? null) ?: ($studyClass?->periode_bulan ?: RbaPeriod::nextMonth());
 
         // Invited unactivated accounts stay as draf (no capacity deducted) until Wali activates & accepts terms (FR-02).
         $initialStatus = $wali->isActivated() ? 'menunggu_persetujuan' : 'draf';
@@ -225,49 +232,23 @@ class StudentController extends Controller
             'alasan_berhenti.required' => 'Alasan berhenti wajib dicatat.',
         ]);
 
-        DB::transaction(function () use ($student, $validated) {
-            $student->update([
-                'status_aktif' => false,
-                'berhenti_at' => $validated['berhenti_at'],
-                'alasan_berhenti' => $validated['alasan_berhenti'],
-            ]);
+        $res = $this->lifecycleService->stop($student, $validated['berhenti_at'], $validated['alasan_berhenti'], Auth::id(), 'pemilik');
 
-            $activeEnrollments = $student->enrollments()->whereIn('status', ['aktif', 'disetujui'])->get();
-            foreach ($activeEnrollments as $enr) {
-                $enr->update([
-                    'status' => 'berhenti',
-                    'berhenti_at' => $validated['berhenti_at'],
-                    'alasan_berhenti' => $validated['alasan_berhenti'],
-                ]);
-                if ($enr->study_class_id) {
-                    StudyClass::lockForUpdate()->find($enr->study_class_id)?->syncRemainingQuota();
-                }
-            }
-
-            AuditLog::record(Auth::id(), 'student_stopped', 'Student', $student->id, $validated['alasan_berhenti']);
-        });
-
-        return back()->with('success', "Status {$student->nama_siswa} dicatat berhenti mulai {$validated['berhenti_at']}. Penerbitan SPP berikutnya dihentikan otomatis.");
+        return back()->with('success', $res['message']);
     }
 
     public function reactivate(Student $student)
     {
-        $student->update([
-            'status_aktif' => true,
-            'berhenti_at' => null,
-            'alasan_berhenti' => null,
-        ]);
+        $this->lifecycleService->reactivate($student, Auth::id());
 
-        AuditLog::record(Auth::id(), 'student_reactivated', 'Student', $student->id, 'Siswa diaktifkan kembali');
-
-        return back()->with('success', "Status {$student->nama_siswa} berhasil diaktifkan kembali.");
+        return back()->with('success', "Profil {$student->nama_siswa} diaktifkan kembali. Untuk mengikuti kelas, daftarkan ulang melalui menu Pendaftaran agar kursi dicek ulang (tidak merebut kursi siswa lain).");
     }
 
     public function storeProgressReport(Request $request, Student $student)
     {
         $validated = $request->validate([
             'study_class_id' => 'nullable|exists:study_classes,id',
-            'periode_bulan' => 'required|date_format:Y-m',
+            'periode_bulan' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'nilai_rata' => 'nullable|integer|min:0|max:100',
             'pemahaman' => 'required|in:Sangat Baik,Baik,Cukup,Perlu Pendampingan',
             'catatan_tentor' => 'required|string|max:1000',
@@ -305,11 +286,7 @@ class StudentController extends Controller
         ]);
 
         $prefix = 'CERT-' . now()->format('Ym') . '-';
-        $last = Certificate::where('nomor_sertifikat', 'like', $prefix . '%')
-            ->pluck('nomor_sertifikat')
-            ->map(fn (string $n) => (int) substr($n, strlen($prefix)))
-            ->max() ?? 0;
-        $nomor = $prefix . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+        $nomor = \App\Support\AtomicCodeGenerator::next($prefix, 4, 'certificates', 'nomor_sertifikat');
 
         $cert = Certificate::create([
             'student_id' => $student->id,
@@ -317,7 +294,7 @@ class StudentController extends Controller
             'nomor_sertifikat' => $nomor,
             'judul_pencapaian' => trim($validated['judul_pencapaian']),
             'periode_label' => trim($validated['periode_label']),
-            'tanggal_terbit' => now()->toDateString(),
+            'tanggal_terbit' => RbaPeriod::now()->toDateString(),
             'issued_by' => Auth::id(),
         ]);
 
@@ -346,6 +323,7 @@ class StudentController extends Controller
 
     public function update(Request $request, Student $student)
     {
+        $request->merge(['no_wa_ortu' => RbaPeriod::normalizePhone($request->input('no_wa_ortu'))]);
         $validated = $request->validate([
             'user_id' => 'nullable|exists:users,id',
             'nama_siswa' => 'required|string|max:255',
@@ -353,10 +331,12 @@ class StudentController extends Controller
             'jenjang' => 'required|in:Bimba,SD,SMP,SMA',
             'asal_sekolah' => 'nullable|string|max:255',
             'nama_ortu' => 'required|string|max:255',
-            'no_wa_ortu' => 'required|string|max:20',
+            'no_wa_ortu' => ['required', 'string', 'max:20', 'regex:/^0[0-9]{8,14}$/'],
             'tanggal_gajian_ortu' => 'required|in:25,28,1,5',
             'alamat' => 'nullable|string',
             'status_aktif' => 'required|boolean',
+        ], [
+            'no_wa_ortu.regex' => 'Format nomor WhatsApp tidak valid (gunakan 08xx atau +62xx).',
         ]);
 
         $student->update($validated);
@@ -367,8 +347,14 @@ class StudentController extends Controller
 
     public function destroy(Student $student)
     {
-        if ($student->billings()->exists()) {
-            return back()->with('error', 'Siswa tidak dapat dihapus karena sudah memiliki riwayat tagihan. Gunakan fitur Tandai Berhenti.');
+        if (
+            $student->billings()->exists()
+            || $student->enrollments()->whereIn('status', ['aktif', 'disetujui', 'berhenti', 'selesai'])->exists()
+            || $student->progressReports()->exists()
+            || $student->certificates()->exists()
+            || $student->attendances()->exists()
+        ) {
+            return back()->with('error', 'Siswa tidak dapat dihapus karena sudah memiliki riwayat tagihan, kelas, rapor, absensi, atau sertifikat. Gunakan fitur Berhenti.');
         }
 
         DB::transaction(function () use ($student) {
@@ -385,17 +371,6 @@ class StudentController extends Controller
     private function generateNis(): string
     {
         $prefix = 'RBA-' . date('Y') . '-';
-        $lastNumber = Student::where('nis', 'like', $prefix . '%')
-            ->pluck('nis')
-            ->map(fn (string $nis) => (int) substr($nis, strlen($prefix)))
-            ->max() ?? 0;
-
-        $next = $lastNumber + 1;
-        do {
-            $nis = $prefix . str_pad((string) $next, 3, '0', STR_PAD_LEFT);
-            $next++;
-        } while (Student::where('nis', $nis)->exists());
-
-        return $nis;
+        return \App\Support\AtomicCodeGenerator::next($prefix, 3, 'students', 'nis');
     }
 }

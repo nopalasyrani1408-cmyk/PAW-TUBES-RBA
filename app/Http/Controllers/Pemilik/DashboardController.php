@@ -35,13 +35,19 @@ class DashboardController extends Controller
 
         $demand = $this->demandService->summary($demandPeriode ?: null, $demandMode);
 
-        // Unique active students count (one child with two programs still counts as 1 student, FR-14).
+        // Unique active student profiles vs unique students enrolled in an active class (RBA-35).
         $totalSiswaAktif = Student::where('status_aktif', true)
             ->whereNull('berhenti_at')
             ->count();
 
-        $classes = StudyClass::with('program')->where('status_terbit', 'dibuka')->get();
-        $totalSisaKuota = $classes->sum(fn (StudyClass $c) => $c->availableSeatsCount());
+        $totalSiswaDiKelasAktif = Enrollment::where('status', 'aktif')
+            ->distinct('student_id')
+            ->count('student_id');
+
+        $classes = StudyClass::with(['program', 'sessions'])->where('status_terbit', 'dibuka')->get();
+        $readyClasses = $classes->filter(fn (StudyClass $c) => $c->program?->butuh_penawaran || $c->hasBookableSessions());
+        $totalSisaKuota = $readyClasses->sum(fn (StudyClass $c) => $c->availableSeatsCount());
+        $emptyOpenClassesCount = $classes->count() - $readyClasses->count();
 
         $totalBelumLunas = $finance['total_belum_lunas'];
         $jumlahTagihanBelumLunas = $finance['count_belum_lunas'];
@@ -161,8 +167,10 @@ class DashboardController extends Controller
             'jumlahTagihanBelumLunas',
             'menungguVerifikasi',
             'totalSiswaAktif',
+            'totalSiswaDiKelasAktif',
             'classes',
             'totalSisaKuota',
+            'emptyOpenClassesCount',
             'actionQueue',
             'tagihanTerbaru',
             'monthlyTrend'

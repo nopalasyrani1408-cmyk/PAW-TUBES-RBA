@@ -20,9 +20,9 @@
         <div class="kpi-meta">{{ $menungguVerifikasi }} bukti transfer menunggu mutasi</div>
     </a>
     <a href="{{ route('pemilik.students.index') }}" class="kpi-card" style="display: block;">
-        <div class="kpi-label">Siswa Aktif</div>
-        <div class="kpi-value text-navy">{{ $totalSiswaAktif }} Anak</div>
-        <div class="kpi-meta">Anak unik aktif &middot; Sisa {{ $totalSisaKuota }} kursi</div>
+        <div class="kpi-label">Profil Siswa Aktif</div>
+        <div class="kpi-value text-navy">{{ $totalSiswaAktif }} Profil</div>
+        <div class="kpi-meta">{{ $totalSiswaDiKelasAktif ?? 0 }} di kelas aktif &middot; Sisa {{ $totalSisaKuota }} kursi siap dibuka{{ ($emptyOpenClassesCount ?? 0) > 0 ? ' (' . $emptyOpenClassesCount . ' kelas kosong)' : '' }}</div>
     </a>
     <a href="{{ route('pemilik.billings.index', ['status' => 'belum_lunas']) }}" class="kpi-card" style="display: block;">
         <div class="kpi-label">Tagihan Belum Lunas</div>

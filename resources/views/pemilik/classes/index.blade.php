@@ -57,8 +57,8 @@
                 <div><label>Jam Selesai WIB</label><input type="time" name="jam_selesai" value="18:00" required></div>
                 <div><label>Hari *</label><input type="text" name="hari" value="Senin & Kamis" required></div>
                 <div><label>Kuota Maksimal *</label><input type="number" name="kuota_maks" value="5" min="1" max="50" required></div>
-                <div><label>Periode</label><input type="month" name="periode_bulan" value="{{ now()->addMonth()->format('Y-m') }}"></div>
-                <div><label>Status Terbit</label><select name="status_terbit"><option value="dibuka">Dibuka</option><option value="draf">Draf</option><option value="diarsipkan">Diarsipkan</option></select></div>
+                <div><label>Periode</label><input type="month" name="periode_bulan" value="{{ \App\Support\RbaPeriod::nextMonth() }}"></div>
+                <div><label>Status Terbit</label><select name="status_terbit"><option value="draf" selected>Draf (disarankan sampai sesi dibuat)</option><option value="dibuka">Dibuka</option><option value="diarsipkan">Diarsipkan</option></select></div>
             </div>
             <button type="submit" class="btn btn-primary" style="margin-top: 14px;">Simpan Kelas</button>
         </form>
@@ -113,6 +113,24 @@
                                     <button type="submit" class="btn btn-primary btn-sm">Simpan Sesi (Cek Bentrok)</button>
                                 </form>
                             </details>
+                            <details>
+                                <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Edit</summary>
+                                <form method="POST" action="{{ route('pemilik.classes.update', $c) }}" style="margin-top: 8px; min-width: 240px; display: flex; flex-direction: column; gap: 6px;">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="nama_kelas" value="{{ $c->nama_kelas }}" style="height: 34px; font-size: 12px;">
+                                    <input type="text" name="nama_tentor" value="{{ $c->nama_tentor }}" style="height: 34px; font-size: 12px;">
+                                    <input type="text" name="ruang" value="{{ $c->ruang }}" placeholder="Ruang / Moda" style="height: 34px; font-size: 12px;">
+                                    <input type="number" name="kuota_maks" value="{{ $c->kuota_maks }}" min="1" max="50" required style="height: 34px; font-size: 12px;">
+                                    <input type="month" name="periode_bulan" value="{{ $c->periode_bulan }}" style="height: 34px; font-size: 12px;">
+                                    <select name="status_terbit" required style="height: 34px; font-size: 12px;">
+                                        <option value="draf" {{ $c->status_terbit === 'draf' ? 'selected' : '' }}>Draf</option>
+                                        <option value="dibuka" {{ $c->status_terbit === 'dibuka' ? 'selected' : '' }}>Dibuka</option>
+                                        <option value="diarsipkan" {{ $c->status_terbit === 'diarsipkan' ? 'selected' : '' }}>Diarsipkan</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Simpan Kelas</button>
+                                </form>
+                            </details>
                             <form method="POST" action="{{ route('pemilik.classes.destroy', $c) }}" onsubmit="return confirm('Hapus kelas ini?')">
                                 @csrf
                                 @method('DELETE')
@@ -135,6 +153,11 @@
     </div>
 
     <form method="GET" action="{{ route('pemilik.classes.index') }}" class="form-grid" style="margin-bottom: 16px;">
+        <select name="scope" aria-label="Cakupan agenda">
+            <option value="mendatang" {{ ($scope ?? 'mendatang') === 'mendatang' ? 'selected' : '' }}>Agenda Mendatang</option>
+            <option value="riwayat" {{ ($scope ?? 'mendatang') === 'riwayat' ? 'selected' : '' }}>Riwayat Lampau</option>
+            <option value="semua" {{ ($scope ?? 'mendatang') === 'semua' ? 'selected' : '' }}>Semua Sesi</option>
+        </select>
         <input type="date" name="tanggal" value="{{ request('tanggal') }}" aria-label="Filter tanggal">
         <select name="study_class_id" aria-label="Filter kelas">
             <option value="">Semua Kelas</option>
@@ -174,7 +197,9 @@
                     <td>
                         <strong>{{ $s->nama_tentor }}</strong>
                         @if($s->honor_dibayar)
-                            <div style="font-size: 11.5px; color: var(--rba-status-success); font-weight: 600;">Honor tercatat</div>
+                            <div style="font-size: 11.5px; color: var(--rba-status-success); font-weight: 600;">Honor tercatat dibayar</div>
+                        @elseif($s->honor_terutang)
+                            <div style="font-size: 11.5px; color: var(--rba-status-warning); font-weight: 700;">Honor terutang</div>
                         @endif
                     </td>
                     <td><span class="badge {{ $s->status === 'selesai' ? 'badge-lunas' : ($s->status === 'diganti' ? 'badge-neutral' : 'badge-info') }}">{{ ucfirst($s->status) }}</span></td>
@@ -234,6 +259,11 @@
                                         <button type="submit" class="btn btn-danger btn-sm">Batalkan &amp; Email Wali</button>
                                     </form>
                                 </details>
+                            @elseif($s->status === 'selesai' && $s->honor_terutang && !$s->honor_dibayar)
+                                <form method="POST" action="{{ route('pemilik.sessions.pay-honor', $s) }}" onsubmit="return confirm('Catat pembayaran honor tentor Rp {{ number_format((int) $s->honor_tentor, 0, ',', '.') }} ke laporan kas?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-amber btn-sm">Catat Bayar Honor</button>
+                                </form>
                             @endif
                         </div>
                     </td>
@@ -244,6 +274,9 @@
             </tbody>
         </table>
     </div>
+    @if(method_exists($sessions, 'links'))
+        <div class="pagination-wrap" style="margin-top: 12px;">{{ $sessions->links() }}</div>
+    @endif
 </div>
 
 <datalist id="tutorDatalist">

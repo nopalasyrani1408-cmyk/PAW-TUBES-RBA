@@ -11,17 +11,28 @@
 
 @php
     $hasChildren = $students->isNotEmpty();
-    $openEnrollment = $selectedStudent
+    $scopedEnrollment = ($selectedStudent && $selectedProgram)
         ? $enrollments->where('student_id', $selectedStudent->id)
-            ->whereIn('status', ['menunggu_persetujuan', 'menunggu_respons_wali', 'disetujui'])
+            ->where('program_id', $selectedProgram->id)
+            ->when($selectedPeriode, fn ($c) => $c->where('periode_bulan', $selectedPeriode))
             ->first()
         : null;
+    $openEnrollment = $scopedEnrollment
+        ?? ($selectedStudent
+            ? $enrollments->where('student_id', $selectedStudent->id)
+                ->whereIn('status', ['menunggu_persetujuan', 'menunggu_respons_wali', 'disetujui'])
+                ->first()
+            : null);
+    $isStepComplete = $scopedEnrollment && $scopedEnrollment->status === 'aktif';
     $step1Class = $hasChildren ? 'done' : 'active';
     $step2Class = !$hasChildren ? '' : ($openEnrollment ? 'done' : 'active');
     $step3Class = ($openEnrollment && in_array($openEnrollment->status, ['menunggu_persetujuan', 'menunggu_respons_wali'], true))
         ? 'active'
-        : (($openEnrollment && $openEnrollment->status === 'disetujui') ? 'done' : '');
-    $step4Class = ($openEnrollment && $openEnrollment->status === 'disetujui') ? 'active' : '';
+        : (($openEnrollment && in_array($openEnrollment->status, ['disetujui', 'aktif'], true)) ? 'done' : '');
+    $step4Class = ($openEnrollment && $openEnrollment->status === 'disetujui')
+        ? 'active'
+        : ($isStepComplete ? 'done' : '');
+    $step5Class = $isStepComplete ? 'done' : '';
 @endphp
 
 <div class="stepper" aria-label="Tahapan Pendaftaran Kelas">
@@ -29,7 +40,7 @@
     <span class="step-pill {{ $step2Class }}">2. Pilih Jadwal</span>
     <span class="step-pill {{ $step3Class }}">3. Persetujuan Pemilik</span>
     <span class="step-pill {{ $step4Class }}">4. Pembayaran</span>
-    <span class="step-pill">5. Selesai</span>
+    <span class="step-pill {{ $step5Class }}">5. Selesai</span>
 </div>
 
 @if($students->isEmpty())
@@ -63,8 +74,9 @@
                 <div class="form-group">
                     <label for="onboardingJenjang">Jenjang Belajar *</label>
                     <select id="onboardingJenjang" name="jenjang" required>
+                        <option value="" disabled {{ old('jenjang') ? '' : 'selected' }}>-- Pilih Jenjang Anak --</option>
                         <option value="Bimba" {{ old('jenjang') === 'Bimba' ? 'selected' : '' }}>biMBA (Calistung / TK)</option>
-                        <option value="SD" {{ old('jenjang', 'SD') === 'SD' ? 'selected' : '' }}>SD (Sekolah Dasar)</option>
+                        <option value="SD" {{ old('jenjang') === 'SD' ? 'selected' : '' }}>SD (Sekolah Dasar)</option>
                         <option value="SMP" {{ old('jenjang') === 'SMP' ? 'selected' : '' }}>SMP (Sekolah Menengah Pertama)</option>
                         <option value="SMA" {{ old('jenjang') === 'SMA' ? 'selected' : '' }}>SMA (Sekolah Menengah Atas)</option>
                     </select>
@@ -74,7 +86,7 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="onboardingTglLahir">Tanggal Lahir Anak *</label>
-                    <input type="date" id="onboardingTglLahir" name="tanggal_lahir" value="{{ old('tanggal_lahir', '2016-05-10') }}" required>
+                    <input type="date" id="onboardingTglLahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}" max="{{ now()->toDateString() }}" required>
                 </div>
                 <div class="form-group">
                     <label for="onboardingTglBayar">Tanggal Pengingat SPP Bulanan *</label>
@@ -184,17 +196,27 @@
                             <label for="alamatInput">Alamat Lengkap Rumah (Wajib untuk Home Visit) *</label>
                             <textarea id="alamatInput" name="alamat" rows="2" required placeholder="Tulis alamat lengkap beserta patokan">{{ old('alamat', $selectedStudent->alamat) }}</textarea>
                         </div>
+                        <div class="form-group">
+                            <label for="visitsInput">Jumlah Kunjungan yang Diminta *</label>
+                            <input type="number" id="visitsInput" name="jumlah_kunjungan" value="{{ old('jumlah_kunjungan', $selectedProgram->jumlah_pertemuan ?: 4) }}" min="1" max="20" required oninput="updateSummary()">
+                            <span class="helper-text">Tarif final per kunjungan dan total paket dikonfirmasi Pemilik melalui penawaran sebelum tagihan diterbitkan.</span>
+                        </div>
                     @else
                         <div style="font-size: 13.5px; font-weight: 700; color: var(--rba-text-heading); margin-bottom: 10px;">
                             Pilih Jadwal Kelas yang Dibuka (Tanggal &amp; Jam WIB) *
                         </div>
 
+                        @php $fullClassesForWaitlist = []; @endphp
                         @forelse($selectedProgram->studyClasses as $cls)
                             @php
                                 $seats = $cls->availableSeatsCount();
                                 $isFull = $seats <= 0;
+                                $hasSessions = $cls->hasBookableSessions();
                                 $jenjangMatch = ($cls->jenjang === 'Semua' || $cls->jenjang === $selectedStudent->jenjang);
-                                $disabled = $isFull || !$jenjangMatch;
+                                $disabled = $isFull || !$jenjangMatch || !$hasSessions;
+                                if ($isFull && $jenjangMatch && !in_array($cls->id, $waitlistClassIds ?? [], true)) {
+                                    $fullClassesForWaitlist[] = $cls;
+                                }
                             @endphp
                             <label style="display: block; border: 1.5px solid {{ $disabled ? 'var(--rba-border-default)' : 'var(--rba-border-strong)' }}; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: {{ $disabled ? 'var(--rba-bg-subtle)' : 'var(--rba-bg-surface)' }}; opacity: {{ $disabled ? '0.72' : '1' }}; cursor: {{ $disabled ? 'not-allowed' : 'pointer' }};">
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
@@ -204,7 +226,7 @@
                                                data-class-name="{{ $cls->nama_kelas }}"
                                                data-tentor="{{ $cls->nama_tentor }}"
                                                data-room="{{ $cls->ruang }}"
-                                               data-periode="{{ $cls->periode_bulan ?: now()->addMonth()->format('Y-m') }}"
+                                               data-periode="{{ $cls->periode_bulan ?: \App\Support\RbaPeriod::nextMonth() }}"
                                                {{ $disabled ? 'disabled' : '' }}
                                                {{ (!$disabled && ((int) ($selectedStudyClassId ?? old('study_class_id')) === (int) $cls->id)) ? 'checked' : '' }}
                                                onchange="updateSummary()" required>
@@ -218,13 +240,21 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <span class="badge {{ $isFull ? 'badge-ditolak' : 'badge-lunas' }} tabular">
-                                        {{ $isFull ? 'Penuh (0/' . $cls->kuota_maks . ')' : 'Tersisa ' . $seats . ' dari ' . $cls->kuota_maks . ' kursi' }}
+                                    <span class="badge {{ $isFull ? 'badge-ditolak' : (!$hasSessions ? 'badge-neutral' : 'badge-lunas') }} tabular">
+                                        @if(!$hasSessions)
+                                            Belum ada tanggal sesi
+                                        @elseif($isFull)
+                                            Penuh (0/{{ $cls->kuota_maks }})
+                                        @else
+                                            Tersisa {{ $seats }} dari {{ $cls->kuota_maks }} kursi
+                                        @endif
                                     </span>
                                 </div>
 
                                 @if(!$jenjangMatch)
                                     <div class="helper-text error" style="margin-left: 28px;">Jenjang kelas ({{ $cls->jenjang }}) berbeda dengan jenjang {{ $selectedStudent->nama_siswa }} ({{ $selectedStudent->jenjang }}).</div>
+                                @elseif(!$hasSessions)
+                                    <div class="helper-text" style="margin-left: 28px;">Kelas ini belum memiliki tanggal sesi mendatang dan belum dapat diajukan.</div>
                                 @endif
 
                                 @if($cls->sessions->isNotEmpty())
@@ -239,16 +269,9 @@
                                         </div>
                                     </div>
                                 @endif
-                                @if($isFull)
-                                    <div style="margin-top: 10px; margin-left: 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                        @if(in_array($cls->id, $waitlistClassIds ?? [], true))
-                                            <span class="badge badge-info">Sudah di Daftar Tunggu</span>
-                                        @else
-                                            <button type="submit" formaction="{{ route('wali.waitlist.store') }}" formnovalidate name="study_class_id" value="{{ $cls->id }}" class="btn btn-outline btn-sm">
-                                                Masuk Daftar Tunggu
-                                            </button>
-                                            <span style="font-size: 12px; color: var(--rba-text-muted);">Dihubungi lebih dulu saat kursi tersedia.</span>
-                                        @endif
+                                @if($isFull && in_array($cls->id, $waitlistClassIds ?? [], true))
+                                    <div style="margin-top: 10px; margin-left: 28px;">
+                                        <span class="badge badge-info">Sudah di Daftar Tunggu</span>
                                     </div>
                                 @endif
                             </label>
@@ -282,7 +305,8 @@
                             </div>
                             <div>
                                 <label for="promoInput">Kode Promo / Referral (Opsional)</label>
-                                <input type="text" id="promoInput" name="promo_code" value="{{ old('promo_code') }}" placeholder="Contoh: RBAHEMAT" style="text-transform: uppercase;">
+                                <input type="text" id="promoInput" name="promo_code" value="{{ old('promo_code') }}" placeholder="Contoh: RBAHEMAT" style="text-transform: uppercase;" oninput="scheduleServerEstimate()">
+                                <div id="promoFeedback" class="helper-text" style="display: none;"></div>
                             </div>
                         </div>
                     @endif
@@ -316,6 +340,10 @@
                         <textarea id="catatanWali" name="catatan_wali" rows="2" placeholder="Contoh: Fokus materi ujian semester atau preferensi jadwal">{{ old('catatan_wali') }}</textarea>
                     </div>
 
+                    <div style="background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px;">
+                        Mengajukan untuk: <strong class="text-navy">{{ $selectedStudent->nama_siswa }} ({{ $selectedStudent->jenjang }})</strong>
+                    </div>
+
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 8px; flex-wrap: wrap;">
                         <a href="{{ route('wali.dashboard') }}" class="btn btn-outline" onclick="return confirm('Kembali tanpa mengirim pengajuan? Tidak ada tagihan yang diterbitkan.')">Batal Tanpa Biaya</a>
                         <button type="submit" class="btn btn-amber btn-lg">
@@ -323,6 +351,21 @@
                         </button>
                     </div>
                 </form>
+
+                @if(!empty($fullClassesForWaitlist))
+                    <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rba-border-default);">
+                        <div style="font-size: 13px; font-weight: 700; color: var(--rba-text-heading); margin-bottom: 8px;">Daftar Tunggu Kelas Penuh</div>
+                        @foreach($fullClassesForWaitlist as $fcls)
+                            <form method="POST" action="{{ route('wali.waitlist.store') }}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;">
+                                @csrf
+                                <input type="hidden" name="student_id" value="{{ $selectedStudent->id }}">
+                                <input type="hidden" name="study_class_id" value="{{ $fcls->id }}">
+                                <span style="font-size: 13px;"><strong>{{ $fcls->nama_kelas }}</strong> (Penuh &middot; {{ $fcls->jenjang }})</span>
+                                <button type="submit" class="btn btn-outline btn-sm">Masuk Daftar Tunggu</button>
+                            </form>
+                        @endforeach
+                    </div>
+                @endif
             @endif
         </div>
 
@@ -391,8 +434,9 @@
                         <div style="font-size: 12px; color: var(--rba-text-muted);">Periode {{ $periodeLabel }} &middot; Rp {{ number_format((int) ($enr->tarif_disetujui ?: $enr->program->tarif), 0, ',', '.') }}</div>
                         @if($enr->status === 'menunggu_respons_wali')
                             <div style="margin-top: 6px; padding: 8px 10px; background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 8px; font-size: 12px;">
-                                <strong>Tawaran Pemilik:</strong> {{ $enr->offeredStudyClass->nama_kelas ?? $enr->program->nama_program }}
-                                (Rp {{ number_format((int) ($enr->offered_tarif ?? $enr->tarif_disetujui), 0, ',', '.') }})<br>
+                                <strong>Tawaran Pemilik (v{{ $enr->offer_version ?? 1 }}):</strong> {{ $enr->offeredStudyClass->nama_kelas ?? $enr->program->nama_program }}
+                                &middot; Periode {{ $enr->offered_periode_bulan ?: $enr->periode_bulan }}
+                                &middot; Rp {{ number_format((int) ($enr->offered_tarif ?? $enr->tarif_disetujui), 0, ',', '.') }}{{ $enr->jumlah_kunjungan ? ' x ' . $enr->jumlah_kunjungan . ' kunjungan' : '' }}<br>
                                 Catatan: {{ $enr->offered_note }}
                             </div>
                         @elseif($enr->alasan_keputusan)
@@ -437,8 +481,13 @@
 @push('scripts')
 <script>
 const baseTarif = {{ (int) ($selectedProgram->tarif ?? 0) }};
+const isPerSession = {{ ($selectedProgram && $selectedProgram->satuan_tarif === 'per_pertemuan') ? 'true' : 'false' }};
 const modulFee = {{ (int) ($selectedProgram->biaya_modul_opsional ?? 0) }};
 const refCredit = {{ (int) auth()->user()->referral_credit }};
+const estimateProgramId = {{ (int) ($selectedProgram->id ?? 0) }};
+const estimateUrl = @json(route('wali.daftar.estimate'));
+const estimateCsrf = @json(csrf_token());
+let estimateTimer = null;
 
 function updateSummary() {
     const picked = document.querySelector('input[name="study_class_id"]:checked');
@@ -448,6 +497,7 @@ function updateSummary() {
     const sumTotal = document.getElementById('sumTotal');
     const modulCb = document.getElementById('modulToggle');
     const paketEl = document.getElementById('paketSelect');
+    const visitsEl = document.getElementById('visitsInput');
     const sibCb = document.getElementById('siblingToggle');
     const credCb = document.getElementById('creditToggle');
     const periodeEl = document.getElementById('periodeInput');
@@ -459,18 +509,76 @@ function updateSummary() {
         }
     }
 
-    const months = paketEl ? parseInt(paketEl.value || '1', 10) : 1;
-    const baseSub = baseTarif * months;
+    const qty = isPerSession
+        ? Math.max(1, parseInt(visitsEl?.value || '4', 10))
+        : (paketEl ? parseInt(paketEl.value || '1', 10) : 1);
+    const baseSub = baseTarif * qty;
     const addModul = modulCb && modulCb.checked ? modulFee : 0;
     let diskon = 0;
-    if (months === 3) diskon += Math.round(baseSub * 0.05);
-    if (months === 6) diskon += Math.round(baseSub * 0.10);
+    if (!isPerSession && qty === 3) diskon += Math.round(baseSub * 0.05);
+    if (!isPerSession && qty === 6) diskon += Math.round(baseSub * 0.10);
     if (sibCb && sibCb.checked) diskon += 25000;
     if (credCb && credCb.checked) diskon += Math.min(refCredit, Math.max(0, baseSub + addModul - diskon));
 
     if (sumModul) sumModul.textContent = 'Rp ' + addModul.toLocaleString('id-ID');
     if (sumDiskon) sumDiskon.textContent = '- Rp ' + diskon.toLocaleString('id-ID');
     if (sumTotal) sumTotal.textContent = 'Rp ' + Math.max(0, baseSub + addModul - diskon).toLocaleString('id-ID');
+
+    scheduleServerEstimate();
+}
+
+function scheduleServerEstimate() {
+    clearTimeout(estimateTimer);
+    estimateTimer = setTimeout(fetchServerEstimate, 220);
+}
+
+function fetchServerEstimate() {
+    if (!estimateProgramId) return;
+    const modulCb = document.getElementById('modulToggle');
+    const paketEl = document.getElementById('paketSelect');
+    const visitsEl = document.getElementById('visitsInput');
+    const promoEl = document.getElementById('promoInput');
+    const sibCb = document.getElementById('siblingToggle');
+    const credCb = document.getElementById('creditToggle');
+    const sumModul = document.getElementById('sumModul');
+    const sumDiskon = document.getElementById('sumDiskon');
+    const sumTotal = document.getElementById('sumTotal');
+    const promoFeedback = document.getElementById('promoFeedback');
+
+    fetch(estimateUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': estimateCsrf,
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+            program_id: estimateProgramId,
+            paket_bulan: paketEl ? parseInt(paketEl.value || '1', 10) : 1,
+            jumlah_kunjungan: visitsEl ? parseInt(visitsEl.value || '4', 10) : null,
+            pilih_modul: !!(modulCb && modulCb.checked),
+            promo_code: promoEl ? promoEl.value.trim() : '',
+            use_sibling_discount: !!(sibCb && sibCb.checked),
+            use_referral_credit: !!(credCb && credCb.checked)
+        })
+    })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+        if (!data) return;
+        if (sumModul) sumModul.textContent = 'Rp ' + Number(data.biaya_modul).toLocaleString('id-ID');
+        if (sumDiskon) sumDiskon.textContent = '- Rp ' + Number(data.diskon_total).toLocaleString('id-ID');
+        if (sumTotal) sumTotal.textContent = 'Rp ' + Number(data.total_akhir).toLocaleString('id-ID');
+        if (promoFeedback) {
+            if (data.promo_message) {
+                promoFeedback.style.display = 'block';
+                promoFeedback.className = 'helper-text ' + (data.promo_status === 'invalid' ? 'error' : 'info');
+                promoFeedback.textContent = data.promo_message;
+            } else {
+                promoFeedback.style.display = 'none';
+            }
+        }
+    })
+    .catch(() => {});
 }
 updateSummary();
 </script>

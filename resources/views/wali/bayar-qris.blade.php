@@ -37,17 +37,34 @@
             </div>
         </div>
 
+        @if(in_array($attempt->status, ['failed', 'uncertain'], true))
+            <div class="alert alert-danger" role="alert" style="flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 18px;">
+                <strong>{{ $attempt->status === 'uncertain' ? 'Status Pembayaran QRIS Belum Pasti' : 'Gagal Membuat Kode QRIS Midtrans' }}</strong>
+                <span>{{ $attempt->failure_reason ?: 'Layanan penyedia pembayaran sedang tidak dapat dihubungi. Tidak ada kode QR yang diterbitkan.' }}</span>
+            </div>
+            <div class="header-actions">
+                <form method="POST" action="{{ route('wali.tagihan.qris.check', $billing) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline">Periksa Status</button>
+                </form>
+                <form method="POST" action="{{ route('wali.tagihan.qris.new', $billing) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary">Coba Buat QRIS Lagi</button>
+                </form>
+                <a href="{{ route('wali.tagihan.transfer', $billing) }}" class="btn btn-amber">Pilih Transfer Bank</a>
+            </div>
+        @else
         <div class="qris-box" style="margin-bottom: 18px;">
             <div class="qris-frame" id="qrisFrame">
                 @if($attempt->qris_url)
                     <img src="{{ $attempt->qris_url }}" alt="Kode QRIS Midtrans" width="200" height="200">
-                @else
+                @elseif(!empty($qrSvg))
                     {!! $qrSvg !!}
                 @endif
             </div>
             <div>
                 <span class="badge {{ $attempt->status === 'expired' ? 'badge-ditolak' : 'badge-belum_lunas' }}" style="margin-bottom: 8px;">
-                    {{ $attempt->status === 'expired' ? 'Kode QR Kedaluwarsa' : 'Menunggu Pembayaran (Pending)' }}
+                    {{ $attempt->status === 'expired' ? 'Kode QR Kedaluwarsa' : ($isSandboxMode ? 'Mode Simulasi Lokal (Menunggu Bayar)' : 'Menunggu Pembayaran (Pending)') }}
                 </span>
                 <div class="tabular text-navy" style="font-size: 26px; font-weight: 800; margin-bottom: 10px;">
                     Rp {{ number_format($billing->total_bayar, 0, ',', '.') }}
@@ -90,6 +107,7 @@
                 <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener" style="color: var(--rba-brand-primary); font-weight: 700; text-decoration: underline;">Simulator QRIS Midtrans Sandbox</a>,
                 lalu klik tombol <strong>Periksa Status Pembayaran</strong> di atas setelah selesai membayar.
             </div>
+        @endif
         @endif
     </div>
 
