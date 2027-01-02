@@ -127,6 +127,38 @@ class EmailNotificationService
         ?string $actionLabel,
         ?string $recipientName
     ): void {
+        $gasUrl = trim((string) config('services.google_script_mail.url', ''));
+
+        if ($gasUrl !== '') {
+            $html = view('emails.rba-notification', [
+                'mailSubject' => $subject,
+                'bodySummary' => $bodySummary,
+                'actionUrl' => $actionUrl,
+                'actionLabel' => $actionLabel,
+                'recipientName' => $recipientName,
+            ])->render();
+
+            $response = Http::timeout(15)->acceptJson()->post($gasUrl, [
+                'secret' => (string) config('services.google_script_mail.secret', ''),
+                'to' => $toEmail,
+                'subject' => $subject,
+                'html' => $html,
+                'text' => $bodySummary,
+                'fromName' => (string) config('mail.from.name', 'Rumah Belajar Anakku'),
+            ]);
+
+            if ($response->failed()) {
+                throw new \RuntimeException('Gagal mengirim via Google Apps Script (' . $response->status() . '): ' . substr($response->body(), 0, 200));
+            }
+
+            $json = $response->json();
+            if (is_array($json) && array_key_exists('ok', $json) && !$json['ok']) {
+                throw new \RuntimeException('Google Apps Script menolak pengiriman: ' . (string) ($json['error'] ?? 'Unknown error'));
+            }
+
+            return;
+        }
+
         $brevoKey = trim((string) config('services.brevo.api_key', ''));
 
         if ($brevoKey !== '') {

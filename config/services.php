@@ -26,6 +26,11 @@ return [
         'api_key' => env('BREVO_API_KEY', ''),
     ],
 
+    'google_script_mail' => [
+        'url' => env('GOOGLE_SCRIPT_MAIL_URL', ''),
+        'secret' => env('GOOGLE_SCRIPT_MAIL_SECRET', ''),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

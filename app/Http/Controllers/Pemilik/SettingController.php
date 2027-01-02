@@ -35,9 +35,10 @@ class SettingController extends Controller
         $announcements = Announcement::with('creator')->orderByDesc('is_pinned')->latest()->get();
         $testimonials = Testimonial::with(['user', 'student'])->latest()->get();
 
+        $gasLive = trim((string) config('services.google_script_mail.url', '')) !== '';
         $brevoLive = trim((string) config('services.brevo.api_key', '')) !== '';
-        $mailMailer = $brevoLive ? 'brevo-api' : (string) config('mail.default', 'log');
-        $mailLive = $brevoLive || !in_array($mailMailer, ['log', 'array'], true);
+        $mailMailer = $gasLive ? 'google-script' : ($brevoLive ? 'brevo-api' : (string) config('mail.default', 'log'));
+        $mailLive = $gasLive || $brevoLive || !in_array($mailMailer, ['log', 'array'], true);
         $midtransLive = trim((string) config('services.midtrans.server_key')) !== '';
         $midtransProduction = (bool) config('services.midtrans.is_production', false);
 

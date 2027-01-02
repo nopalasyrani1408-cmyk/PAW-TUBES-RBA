@@ -214,4 +214,37 @@ class AuditP2PortalAndJourneysTest extends TestCase
         $this->assertSame('failed', $failLog->status);
         $this->assertStringContainsString('500', (string) $failLog->error_message);
     }
+
+    public function test_google_apps_script_mail_delivers_and_handles_error(): void
+    {
+        config([
+            'services.google_script_mail.url' => 'https://script.google.com/macros/s/TEST/exec',
+            'services.google_script_mail.secret' => 'rba-secret-123',
+            'mail.from.name' => 'Rumah Belajar Anakku',
+        ]);
+
+        Http::fake([
+            'https://script.google.com/macros/s/TEST/exec' => Http::sequence()
+                ->push(['ok' => true], 200)
+                ->push(['ok' => false, 'error' => 'Invalid secret'], 200),
+        ]);
+
+        $service = app(EmailNotificationService::class);
+        $okLog = $service->send(
+            eventKey: 'test_gas_ok',
+            recipientEmail: 'rekan@gmail.com',
+            subject: 'Tes Google Script Berhasil',
+            bodySummary: 'Email uji melalui Google Apps Script.'
+        );
+        $this->assertSame('sent', $okLog->status);
+
+        $failLog = $service->send(
+            eventKey: 'test_gas_fail',
+            recipientEmail: 'rekan@gmail.com',
+            subject: 'Tes Google Script Gagal',
+            bodySummary: 'Email uji gagal.'
+        );
+        $this->assertSame('failed', $failLog->status);
+        $this->assertStringContainsString('Invalid secret', (string) $failLog->error_message);
+    }
 }
