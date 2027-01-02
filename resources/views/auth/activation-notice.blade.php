@@ -29,14 +29,6 @@
             <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
         @endif
 
-        @if(!empty($demoUrl))
-            <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--rba-brand-primary); margin-bottom: 6px;">Pratinjau Tautan Aktivasi Lokal</div>
-                <p style="font-size: 12.5px; color: var(--rba-text-secondary); margin-bottom: 10px;">Gunakan tombol di bawah ini untuk langsung mengaktifkan akun dan melanjutkan pemilihan jadwal:</p>
-                <a href="{{ $demoUrl }}" class="btn btn-primary btn-sm">Aktifkan Akun Sekarang</a>
-            </div>
-        @endif
-
         <form method="POST" action="{{ route('activation.resend') }}">
             @csrf
             <div class="form-group">

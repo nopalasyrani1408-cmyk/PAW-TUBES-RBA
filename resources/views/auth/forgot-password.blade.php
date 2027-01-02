@@ -28,13 +28,6 @@
             <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
         @endif
 
-        @if(session('demo_reset_url'))
-            <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--rba-brand-primary); margin-bottom: 6px;">Pratinjau Tautan Reset Lokal</div>
-                <a href="{{ session('demo_reset_url') }}" class="btn btn-primary btn-sm">Buka Formulir Atur Ulang Kata Sandi</a>
-            </div>
-        @endif
-
         <form method="POST" action="{{ route('password.email') }}">
             @csrf
             <div class="form-group">

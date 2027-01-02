@@ -328,9 +328,6 @@ class AuthController extends Controller
         AuditLog::record($user->id, 'wali_registered', 'User', $user->id, 'Pendaftaran mandiri, ketentuan v2.0 disetujui');
 
         $request->session()->put('pending_activation_email', $user->email);
-        if (in_array(config('mail.default'), ['log', 'array'], true)) {
-            $request->session()->flash('demo_activation_url', $activationUrl);
-        }
 
         return redirect()->route('activation.notice')
             ->with('success', 'Akun berhasil dibuat! Cek email Anda untuk mengaktifkan akun.');
@@ -339,9 +336,8 @@ class AuthController extends Controller
     public function activationNotice(Request $request)
     {
         $email = $request->session()->get('pending_activation_email');
-        $demoUrl = $request->session()->get('demo_activation_url');
 
-        return view('auth.activation-notice', compact('email', 'demoUrl'));
+        return view('auth.activation-notice', compact('email'));
     }
 
     public function activate(Request $request, string $token)
@@ -409,9 +405,6 @@ class AuthController extends Controller
         );
 
         $request->session()->put('pending_activation_email', $user->email);
-        if (in_array(config('mail.default'), ['log', 'array'], true)) {
-            $request->session()->flash('demo_activation_url', $activationUrl);
-        }
 
         return back()->with('success', 'Tautan aktivasi baru telah dikirim ke email Anda.');
     }
@@ -509,10 +502,6 @@ class AuthController extends Controller
                 actionLabel: 'Atur Ulang Kata Sandi',
                 recipientUser: $user
             );
-
-            if (in_array(config('mail.default'), ['log', 'array'], true)) {
-                $request->session()->flash('demo_reset_url', $resetUrl);
-            }
         }
 
         return back()->with('success', 'Jika alamat email terdaftar di RBA, tautan pemulihan kata sandi telah dikirim.');

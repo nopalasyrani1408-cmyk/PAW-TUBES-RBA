@@ -13,13 +13,6 @@
     </div>
 </div>
 
-@if(session('demo_invitation_url'))
-    <div class="alert alert-success" role="status" style="flex-direction: column; align-items: flex-start; gap: 6px;">
-        <strong>Pratinjau Tautan Undangan Keluarga (Mode Lokal):</strong>
-        <a href="{{ session('demo_invitation_url') }}" style="text-decoration: underline; word-break: break-all;">{{ session('demo_invitation_url') }}</a>
-    </div>
-@endif
-
 <details class="add-panel" id="bantu-daftar">
     <summary>
         <span>+ Daftarkan Siswa / Undang Wali Baru</span>

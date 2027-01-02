@@ -216,10 +216,6 @@ class StudentController extends Controller
             ? "Undangan aktivasi dikirim ke {$wali->email}. Pilihan kelas disimpan sebagai Draf ({$res['enrollment']->kode_pendaftaran}) hingga wali mengaktifkan akun."
             : "Pengajuan {$res['enrollment']->kode_pendaftaran} untuk {$student->nama_siswa} berhasil masuk antrean persetujuan (tidak otomatis disetujui).";
 
-        if ($invitationUrl && in_array(config('mail.default'), ['log', 'array'], true)) {
-            $request->session()->flash('demo_invitation_url', $invitationUrl);
-        }
-
         return back()->with('success', $msg);
     }
 
