@@ -138,12 +138,20 @@ class AuditP2PortalAndJourneysTest extends TestCase
             ->assertSee((string) now()->year)
             ->assertDontSee('—');
 
-        // RBA-40: disabling demo_mode hides demo hints from login page & seeder keeps disabled program disabled.
+        // RBA-40: demo_mode=true shows demo autofill hints; disabling demo_mode hides them & seeder keeps disabled program disabled.
         $this->post(route('logout'));
+        config(['app.demo_mode' => true]);
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Info Akun Uji Demo')
+            ->assertSee('value="wali1@rba.com"', false)
+            ->assertSee('value="password123"', false);
+
         config(['app.demo_mode' => false]);
         $this->get(route('login'))
             ->assertOk()
-            ->assertDontSee('Info Akun Uji Demo');
+            ->assertDontSee('Info Akun Uji Demo')
+            ->assertDontSee('value="password123"', false);
 
         $bimba = Program::where('jenis_program', 'Bimba')->firstOrFail();
         $bimba->update(['status_aktif' => false]);

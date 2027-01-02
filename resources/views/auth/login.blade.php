@@ -81,6 +81,10 @@
 
             @php
                 $selectedRole = old('role', 'wali');
+                $isDemoMode = (bool) config('app.demo_mode');
+                $defaultDemoEmail = $selectedRole === 'pemilik' ? 'pemilik@rba.com' : 'wali1@rba.com';
+                $emailValue = old('email', $isDemoMode ? $defaultDemoEmail : '');
+                $passValue = $isDemoMode && !$errors->any() ? 'password123' : '';
             @endphp
 
             <div style="margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--rba-text-primary);">Masuk sebagai</div>
@@ -95,7 +99,7 @@
 
                 <div class="form-group">
                     <label for="emailInput">Email</label>
-                    <input type="email" id="emailInput" name="email" value="{{ old('email') }}" placeholder="{{ $selectedRole === 'pemilik' ? 'contoh: pemilik@rba.com' : 'contoh: wali1@rba.com' }}" autocomplete="email" required autofocus>
+                    <input type="email" id="emailInput" name="email" value="{{ $emailValue }}" placeholder="{{ $selectedRole === 'pemilik' ? 'contoh: pemilik@rba.com' : 'contoh: wali1@rba.com' }}" autocomplete="email" required autofocus>
                 </div>
 
                 <div class="form-group">
@@ -104,7 +108,7 @@
                         <a href="{{ route('password.request') }}" style="font-size: 12.5px; font-weight: 600; color: var(--rba-brand-primary);">Lupa Kata Sandi?</a>
                     </div>
                     <div style="position: relative;">
-                        <input type="password" id="passInput" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required style="padding-right: 78px;">
+                        <input type="password" id="passInput" name="password" value="{{ $passValue }}" placeholder="Masukkan kata sandi" autocomplete="current-password" required style="padding-right: 78px;">
                         <button type="button" onclick="togglePass()" id="toggleBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--rba-bg-banner); color: var(--rba-brand-primary); border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">Lihat</button>
                     </div>
                 </div>
@@ -116,11 +120,11 @@
                 Belum punya akun Wali Murid? <a href="{{ route('register') }}">Daftar sekarang</a>
             </div>
 
-            @if(config('app.demo_mode'))
+            @if($isDemoMode)
                 <details style="margin-top: 14px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
                     <summary style="cursor: pointer; font-weight: 600;">Info Akun Uji Demo</summary>
                     <div style="margin-top: 8px; padding: 10px 12px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px;">
-                        Klik tab peran di atas untuk mengisi email demo &middot; Sandi: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code>
+                        Wali: <code style="color: var(--rba-text-heading); font-weight: 700;">wali1@rba.com</code> &middot; Pemilik: <code style="color: var(--rba-text-heading); font-weight: 700;">pemilik@rba.com</code> &middot; Sandi: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code> (klik tab peran untuk mengisi otomatis)
                     </div>
                 </details>
             @endif
@@ -129,7 +133,7 @@
 </div>
 
 <script>
-const IS_DEMO_MODE = {{ config('app.demo_mode') ? 'true' : 'false' }};
+const IS_DEMO_MODE = {{ $isDemoMode ? 'true' : 'false' }};
 
 function selectRole(role, email, tabBtn) {
     document.querySelectorAll('.role-tab').forEach(b => {

@@ -41,7 +41,7 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
-    'demo_mode' => (bool) env('APP_DEMO_MODE', env('APP_ENV', 'production') !== 'production'),
+    'demo_mode' => filter_var(env('APP_DEMO_MODE', true), FILTER_VALIDATE_BOOLEAN),
 
     /*
     |--------------------------------------------------------------------------
