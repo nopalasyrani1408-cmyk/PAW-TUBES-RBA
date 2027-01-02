@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Verifikasi Transfer · Rumah Belajar Anakku (RBA)')
+@section('title', 'Periksa Transfer · Rumah Belajar Anakku (RBA)')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Verifikasi Transfer</h1>
+        <h1 class="page-title">Periksa Transfer</h1>
         <p class="page-sub">Cocokkan rekening tujuan, tanggal, nominal, dan referensi mutasi sebelum memilih Konfirmasi Lunas. Penolakan bukti wajib menyertakan alasan.</p>
     </div>
     <span class="badge badge-info">{{ $billings->count() }} tagihan</span>
@@ -15,7 +15,7 @@
         <a href="{{ route('pemilik.reports.index') }}">Laporan Kas</a>
         <a href="{{ route('pemilik.billings.index') }}">Tagihan</a>
         <a href="{{ route('pemilik.billings.spp.preview') }}">SPP Bulanan</a>
-        <a href="{{ route('pemilik.verifikasi') }}" class="active">Verifikasi Transfer</a>
+        <a href="{{ route('pemilik.verifikasi') }}" class="active">Periksa Transfer</a>
     </div>
 </div>
 
@@ -108,14 +108,14 @@
                             </form>
                         @else
                             <details>
-                                <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Catat Mutasi Manual</summary>
+                                <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Catat Transfer Masuk</summary>
                                 <form method="POST" action="{{ route('pemilik.verifikasi.proses', $b) }}" style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 230px;">
                                     @csrf
                                     <input type="hidden" name="mode" value="manual">
                                     <input type="hidden" name="locked_version" value="{{ $b->locked_version ?? 1 }}">
                                     <input type="text" name="bank_mutation_ref" placeholder="Ref mutasi bank (wajib)" required style="height: 34px; font-size: 12px;">
                                     <input type="text" name="catatan" placeholder="Catatan verifikasi" style="height: 34px; font-size: 12px;">
-                                    <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm">Konfirmasi Lunas Manual</button>
+                                    <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm">Tandai Lunas Secara Manual</button>
                                 </form>
                             </details>
                         @endif

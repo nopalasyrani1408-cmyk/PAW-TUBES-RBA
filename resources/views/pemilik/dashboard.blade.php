@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Dashboard · Rumah Belajar Anakku (RBA)')
+@section('title', 'Beranda · Rumah Belajar Anakku (RBA)')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Dashboard · {{ now()->translatedFormat('F Y') }}</h1>
-        <p class="page-sub">Prioritaskan pengajuan kelas, bukti transfer, minat kelas, dan arus kas bersih bulan berjalan (WIB).</p>
+        <h1 class="page-title">Beranda · {{ now()->translatedFormat('F Y') }}</h1>
+        <p class="page-sub">Lihat pendaftaran, pembayaran yang perlu diperiksa, dan keuangan bulan ini.</p>
     </div>
     <div class="header-actions">
         <a href="{{ route('pemilik.students.index') }}#bantu-daftar" class="btn btn-amber">+ Daftarkan Siswa</a>
@@ -17,7 +17,7 @@
     <a href="#antrean-aksi" class="kpi-card" style="display: block;">
         <div class="kpi-label">Perlu Ditangani</div>
         <div class="kpi-value text-red">{{ $actionQueue->count() }} Aksi</div>
-        <div class="kpi-meta">{{ $menungguVerifikasi }} bukti transfer menunggu mutasi</div>
+        <div class="kpi-meta">{{ $menungguVerifikasi }} bukti transfer perlu dicocokkan dengan rekening</div>
     </a>
     <a href="{{ route('pemilik.students.index') }}" class="kpi-card" style="display: block;">
         <div class="kpi-label">Profil Siswa Aktif</div>

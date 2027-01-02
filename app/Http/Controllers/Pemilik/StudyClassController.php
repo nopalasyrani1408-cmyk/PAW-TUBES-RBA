@@ -163,11 +163,11 @@ class StudyClassController extends Controller
 
         $occupied = $class->occupiedSeatsCount();
         if ((int) $validated['kuota_maks'] < $occupied) {
-            return back()->with('error', "Kapasitas tidak boleh lebih kecil dari kursi aktif + reservasi sah ({$occupied} kursi).");
+            return back()->with('error', "Sudah ada {$occupied} tempat yang terisi atau dipesan. Kapasitas kelas tidak boleh kurang dari jumlah itu.");
         }
 
         if ($validated['status_terbit'] === 'dibuka' && !$class->program?->butuh_penawaran && !$class->hasBookableSessions()) {
-            return back()->with('error', 'Tambahkan minimal satu tanggal sesi mendatang sebelum membuka kelas ini untuk pendaftaran.');
+            return back()->with('error', 'Tambahkan setidaknya satu tanggal pertemuan yang akan datang agar pendaftaran bisa dibuka.');
         }
 
         $updates = array_filter([
@@ -354,7 +354,7 @@ class StudyClassController extends Controller
             );
         }
 
-        return back()->with('success', 'Perubahan sesi & tentor pengganti disimpan dan email dikirim hanya ke keluarga terdampak.');
+        return back()->with('success', 'Perubahan jadwal dan tentor pengganti sudah disimpan. Email hanya dikirim kepada keluarga yang terdampak.');
     }
 
     public function cancelSession(Request $request, ClassSession $session)
@@ -394,7 +394,7 @@ class StudyClassController extends Controller
 
         AuditLog::record(Auth::id(), 'session_cancelled', 'ClassSession', $session->id, $validated['catatan_perubahan']);
 
-        return back()->with('success', 'Sesi dibatalkan dan pemberitahuan email dikirim ke keluarga peserta.');
+        return back()->with('success', 'Pertemuan dibatalkan. Keluarga peserta sudah diberi tahu lewat email.');
     }
 
     // Atomic session close: locks row, validates enrolled attendance, and records tutor honor once per chain (RBA-25).

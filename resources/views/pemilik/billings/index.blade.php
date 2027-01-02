@@ -18,7 +18,7 @@
         <a href="{{ route('pemilik.reports.index') }}">Laporan Kas</a>
         <a href="{{ route('pemilik.billings.index') }}" class="active">Tagihan</a>
         <a href="{{ route('pemilik.billings.spp.preview') }}">SPP Bulanan</a>
-        <a href="{{ route('pemilik.verifikasi') }}">Verifikasi Transfer</a>
+        <a href="{{ route('pemilik.verifikasi') }}">Periksa Transfer</a>
     </div>
 </div>
 

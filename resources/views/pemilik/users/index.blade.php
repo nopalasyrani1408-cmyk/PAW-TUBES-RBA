@@ -90,7 +90,7 @@
                             </form>
                         </details>
                         @if($u->id !== auth()->id())
-                            <form method="POST" action="{{ route('pemilik.users.destroy', $u) }}" onsubmit="return confirm('Hapus akun ini?')">
+                            <form method="POST" action="{{ route('pemilik.users.destroy', $u) }}" onsubmit="return confirm('Hapus akun ini? Pemilik akun tidak bisa lagi masuk dengan akun ini.')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>

@@ -9,8 +9,8 @@
     </div>
     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
         <span class="badge badge-info">{{ ($pendingCounts['pengajuan'] ?? 0) }} Pengajuan</span>
-        <span class="badge badge-neutral">{{ ($pendingCounts['trial'] ?? 0) }} Trial</span>
-        <span class="badge badge-neutral">{{ ($pendingCounts['waitlist'] ?? 0) }} Waitlist</span>
+        <span class="badge badge-neutral">{{ ($pendingCounts['trial'] ?? 0) }} Kelas Percobaan</span>
+        <span class="badge badge-neutral">{{ ($pendingCounts['waitlist'] ?? 0) }} Daftar Tunggu</span>
     </div>
 </div>
 
@@ -89,7 +89,7 @@
                         <span class="badge badge-{{ $e->status }}">{{ $e->statusLabel() }}</span>
                         @if($e->reserved_until && $e->status === 'disetujui')
                             <div style="font-size: 11.5px; color: var(--rba-status-warning); margin-top: 4px;">
-                                Reservasi s.d. {{ $e->reserved_until->translatedFormat('d M H.i') }} WIB
+                                Tempat disimpan sampai {{ $e->reserved_until->translatedFormat('d M H.i') }} WIB
                             </div>
                         @endif
                     </td>
@@ -170,7 +170,7 @@
 <div class="grid-2" style="margin-top: 24px;" data-reveal>
     <div class="card">
         <div class="card-header">
-            <h2 class="card-title">Permintaan Kelas Percobaan (Trial)</h2>
+            <h2 class="card-title">Permintaan Kelas Percobaan</h2>
             <span class="badge badge-info">{{ $trialRequests->count() }}</span>
         </div>
         @forelse($trialRequests as $tr)
@@ -207,7 +207,7 @@
 
     <div class="card">
         <div class="card-header">
-            <h2 class="card-title">Daftar Tunggu Kelas Penuh (Waitlist)</h2>
+            <h2 class="card-title">Daftar Tunggu Kelas Penuh</h2>
             <span class="badge badge-info">{{ $waitlists->count() }}</span>
         </div>
         @forelse($waitlists as $wl)

@@ -20,7 +20,7 @@
         <a href="{{ route('pemilik.reports.index') }}">Laporan Kas</a>
         <a href="{{ route('pemilik.billings.index') }}">Tagihan</a>
         <a href="{{ route('pemilik.billings.spp.preview') }}" class="active">SPP Bulanan</a>
-        <a href="{{ route('pemilik.verifikasi') }}">Verifikasi Transfer</a>
+        <a href="{{ route('pemilik.verifikasi') }}">Periksa Transfer</a>
     </div>
 </div>
 
@@ -49,7 +49,7 @@
         <div class="kpi-meta">Berhenti / sudah ditagih / per sesi</div>
     </div>
     <div class="kpi-card">
-        <div class="kpi-label">Perlu Tinjauan Manual</div>
+        <div class="kpi-label">Perlu Diperiksa</div>
         <div class="kpi-value {{ count($preview['needs_review'] ?? []) > 0 ? 'text-red' : 'text-green' }}">{{ count($preview['needs_review'] ?? []) }} Baris</div>
         <div class="kpi-meta">Ditahan (tidak diterbitkan otomatis)</div>
     </div>
@@ -58,7 +58,7 @@
 @if(!empty($preview['needs_review']))
     <div class="card" style="margin-bottom: 22px; border-color: #FCA5A5;">
         <div class="card-header">
-            <h2 class="card-title text-red">Ditahan: Perlu Tinjauan Manual ({{ count($preview['needs_review']) }})</h2>
+            <h2 class="card-title text-red">Ditahan: Perlu Diperiksa ({{ count($preview['needs_review']) }})</h2>
             <span class="badge badge-ditolak">Tidak Ikut Diterbitkan</span>
         </div>
         @foreach($preview['needs_review'] as $rev)
@@ -114,7 +114,7 @@
 
 @if(count($preview['skipped']) > 0)
     <div class="card">
-        <h2 class="card-title" style="margin-bottom: 12px;">Kepesertaan yang Dilewati Otomatis ({{ count($preview['skipped']) }})</h2>
+        <h2 class="card-title" style="margin-bottom: 12px;">Pendaftaran yang Tidak Ditagih ({{ count($preview['skipped']) }})</h2>
         @foreach($preview['skipped'] as $sk)
             <div style="padding: 10px 14px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <div>

@@ -44,7 +44,7 @@
 
             @if(!empty($selectedProgram))
                 <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;">
-                    <div style="font-size: 12.5px; font-weight: 700; color: var(--rba-text-heading);">Program Pilihan Tersimpan: {{ $selectedProgram->nama_program }}</div>
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--rba-text-heading);">Program yang Anda pilih: {{ $selectedProgram->nama_program }}</div>
                     @if(!empty($selectedStudyClass))
                         <div style="font-size: 12px; color: var(--rba-text-heading); margin-top: 2px;">Kelas: {{ $selectedStudyClass->nama_kelas }} ({{ str_replace(':', '.', $selectedStudyClass->jam_mulai) }}-{{ str_replace(':', '.', $selectedStudyClass->jam_selesai) }} WIB)</div>
                     @endif
@@ -122,7 +122,7 @@
 
             @if($isDemoMode)
                 <details style="margin-top: 14px; font-size: 12px; color: var(--rba-text-muted); text-align: center;">
-                    <summary style="cursor: pointer; font-weight: 600;">Info Akun Uji Demo</summary>
+                    <summary style="cursor: pointer; font-weight: 600;">Cara Mencoba Akun Demo</summary>
                     <div style="margin-top: 8px; padding: 10px 12px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px;">
                         Wali: <code style="color: var(--rba-text-heading); font-weight: 700;">wali1@rba.com</code> &middot; Pemilik: <code style="color: var(--rba-text-heading); font-weight: 700;">pemilik@rba.com</code> &middot; Sandi: <code style="color: var(--rba-text-heading); font-weight: 700;">password123</code> (klik tab peran untuk mengisi otomatis)
                     </div>

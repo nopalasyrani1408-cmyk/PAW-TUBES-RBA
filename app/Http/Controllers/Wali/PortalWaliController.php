@@ -508,7 +508,7 @@ class PortalWaliController extends Controller
         $this->eligibilityService->releasePromoAndCredit($enrollment, Auth::id());
         AuditLog::record(Auth::id(), 'enrollment_withdrawn', 'Enrollment', $enrollment->id);
 
-        return back()->with('success', "Pengajuan {$enrollment->kode_pendaftaran} berhasil dibatalkan tanpa tagihan.");
+        return back()->with('success', "Pengajuan {$enrollment->kode_pendaftaran} sudah dibatalkan. Anda tidak akan ditagih.");
     }
 
     public function jadwal(Request $request)
@@ -666,7 +666,7 @@ class PortalWaliController extends Controller
             ->first();
 
         if (!$enrollment) {
-            return back()->with('error', 'Siswa tidak terdaftar aktif pada sesi kelas ini.');
+            return back()->with('error', 'Anak Anda tidak terdaftar untuk pertemuan ini. Silakan periksa jadwal kelasnya.');
         }
 
         $jenisProgram = $enrollment->program->jenis_program;
@@ -678,7 +678,7 @@ class PortalWaliController extends Controller
             ->exists();
 
         if ($openExists) {
-            return back()->with('error', 'Sudah ada laporan izin atau permintaan ganti jadwal untuk sesi ini.');
+            return back()->with('error', 'Anda sudah mengajukan izin atau perubahan jadwal untuk pertemuan ini.');
         }
 
         // Reguler absence is recorded without individual makeup day (FR-13, U21).
@@ -693,7 +693,7 @@ class PortalWaliController extends Controller
                 'catatan_pemilik' => 'Izin Reguler dicatat. Sesi kelompok tetap berjalan tanpa ganti hari individual.',
             ]);
 
-            return back()->with('success', 'Laporan izin Reguler dicatat. Sesuai ketentuan RBA, sesi kelompok tetap berjalan tanpa ganti hari individual.');
+            return back()->with('success', 'Izin anak Anda sudah dicatat. Kelas reguler tetap berjalan dan tidak ada jadwal pengganti per anak.');
         }
 
         // Private reschedule requires H-1 notice; on day H direct Wali to contact RBA (FR-13, U21).
@@ -723,7 +723,7 @@ class PortalWaliController extends Controller
             dedupeSuffix: "sreq:{$req->id}"
         );
 
-        return back()->with('success', 'Permintaan ganti jadwal Privat (H-1) dikirim ke antrean Pemilik. Jadwal lama tetap berlaku sampai disetujui.');
+        return back()->with('success', 'Permintaan ganti jadwal privat sudah dikirim ke pemilik RBA. Gunakan jadwal lama sampai permintaan disetujui.');
     }
 
     public function tagihan(Request $request)
@@ -817,7 +817,7 @@ class PortalWaliController extends Controller
 
         if ($billing->isLunas() || $billing->isCancelled() || $billing->isPaymentLocked()) {
             return redirect()->route('wali.tagihan.show', $billing)
-                ->with('error', 'Tidak dapat membuat QR baru untuk kondisi tagihan ini.');
+                ->with('error', 'Kode QR baru belum bisa dibuat. Periksa status tagihan Anda terlebih dahulu.');
         }
 
         $active = $billing->paymentAttempts()
@@ -828,7 +828,7 @@ class PortalWaliController extends Controller
 
         if ($active) {
             return redirect()->route('wali.tagihan.qris', $billing)
-                ->with('success', 'Kode QR sebelumnya masih aktif dan digunakan kembali.');
+                ->with('success', 'Kode QR sebelumnya masih bisa digunakan.');
         }
 
         $this->midtransService->getOrCreateActiveQris($billing);
@@ -929,11 +929,11 @@ class PortalWaliController extends Controller
                 $statusCheck = $this->midtransService->checkStatus($qrisAttempt);
                 if ($statusCheck['status'] === 'settlement') {
                     return redirect()->route('wali.tagihan.receipt', $billing)
-                        ->with('success', 'Pembayaran QRIS Anda baru saja terkonfirmasi Lunas. Tidak perlu mengunggah bukti transfer.');
+                        ->with('success', 'Pembayaran QRIS sudah diterima. Anda tidak perlu mengunggah bukti transfer.');
                 }
                 if ($statusCheck['status'] === 'needs_review') {
                     return redirect()->route('wali.tagihan.show', $billing)
-                        ->with('error', 'Transaksi QRIS sedang ditinjau Pemilik. Unggah bukti ditahan sementara.');
+                        ->with('error', 'Pemilik RBA sedang memeriksa pembayaran QRIS Anda. Untuk sementara, Anda belum bisa mengunggah bukti. Jangan bayar lagi.');
                 }
                 $this->midtransService->cancelActiveQris($qrisAttempt);
             } else {
@@ -1088,7 +1088,7 @@ class PortalWaliController extends Controller
 
         $user = Auth::user();
         if (!Hash::check($validated['current_password'], $user->password)) {
-            return back()->withErrors(['current_password' => 'Kata sandi saat ini tidak sesuai.']);
+            return back()->withErrors(['current_password' => 'Kata sandi saat ini belum cocok. Silakan coba lagi.']);
         }
 
         $user->update(['password' => Hash::make($validated['password'])]);

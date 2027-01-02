@@ -16,7 +16,7 @@
 
 <div class="grid-2" style="margin-bottom: 24px;">
     <div class="card">
-        <h2 class="card-title" style="margin-bottom: 12px;">Master Data Tentor ({{ $tutors->count() }})</h2>
+        <h2 class="card-title" style="margin-bottom: 12px;">Daftar Tentor ({{ $tutors->count() }})</h2>
         <form method="POST" action="{{ route('pemilik.tutors.store') }}" style="padding-bottom: 16px; border-bottom: 1px solid var(--rba-border-default); margin-bottom: 16px;">
             @csrf
             <div class="form-grid" style="margin-bottom: 10px;">
@@ -39,7 +39,7 @@
                             @if($t->no_hp) &middot; {{ $t->no_hp }} @endif
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('pemilik.tutors.destroy', $t) }}" onsubmit="return confirm('Hapus data tentor ini?')">
+                    <form method="POST" action="{{ route('pemilik.tutors.destroy', $t) }}" onsubmit="return confirm('Hapus tentor ini dari daftar pengajar?')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
@@ -106,7 +106,7 @@
                 </div>
                 <div style="display: flex; gap: 6px;">
                     <a href="{{ route('materials.download', $m) }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Buka</a>
-                    <form method="POST" action="{{ route('pemilik.materials.destroy', $m) }}" onsubmit="return confirm('Hapus materi ini?')">
+                    <form method="POST" action="{{ route('pemilik.materials.destroy', $m) }}" onsubmit="return confirm('Hapus materi ini dari daftar materi kelas?')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>

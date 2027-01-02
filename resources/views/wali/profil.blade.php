@@ -21,7 +21,7 @@
             <div class="form-group">
                 <label for="profEmail">Email Terverifikasi</label>
                 <input type="email" id="profEmail" value="{{ $user->email }}" disabled>
-                <div class="helper-text">Perubahan alamat email akses memerlukan verifikasi ulang melalui Pemilik RBA.</div>
+                <div class="helper-text">Untuk mengganti email masuk, hubungi pemilik RBA agar alamat baru bisa diperiksa.</div>
             </div>
             <div class="form-group">
                 <label for="profPhone">Nomor WhatsApp *</label>
@@ -89,7 +89,7 @@
                                 <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
                             </form>
                         @elseif($st->status_aktif && ($st->unpaid_billings_count ?? 0) === 0)
-                            <form method="POST" action="{{ route('wali.profil.child.deactivate', $st) }}" onsubmit="return confirm('Nonaktifkan {{ $st->nama_siswa }}? Riwayat kuitansi tetap tersimpan dan SPP berikutnya berhenti.')">
+                            <form method="POST" action="{{ route('wali.profil.child.deactivate', $st) }}" onsubmit="return confirm('Nonaktifkan profil {{ $st->nama_siswa }}? Tagihan SPP berikutnya akan berhenti. Kuitansi lama tetap tersimpan.')">
                                 @csrf
                                 <button type="submit" class="btn btn-danger-soft btn-sm">Nonaktifkan</button>
                             </form>
@@ -193,7 +193,7 @@
 
 <div class="grid-2" style="margin-bottom: 24px;">
     <div class="card">
-        <h2 class="card-title" style="margin-bottom: 6px;">Kode Referral Keluarga</h2>
+        <h2 class="card-title" style="margin-bottom: 6px;">Kode Ajak Teman</h2>
         <p style="font-size: 13px; color: var(--rba-text-secondary); margin-bottom: 12px;">Ajak teman mendaftar memakai kode ini. Saldo potongan otomatis bertambah Rp 25.000 saat tagihan pertamanya Lunas.</p>
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--rba-bg-banner); border: 1px dashed var(--rba-brand-primary); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px;">
             <strong class="text-navy" style="font-size: 18px;">{{ $user->referral_code }}</strong>
@@ -247,7 +247,7 @@
 </div>
 
 <div class="card">
-    <h2 class="card-title" style="margin-bottom: 4px;">Riwayat Email Notifikasi Akun Anda</h2>
+    <h2 class="card-title" style="margin-bottom: 4px;">Riwayat Email dari RBA</h2>
     <p style="font-size: 12px; color: var(--rba-text-muted); margin-bottom: 12px;">
         Status <strong>Diterima Transport</strong> menandakan email berhasil diserahkan ke layanan pengiriman ({{ strtoupper((string) config('mail.default', 'log')) }}); pengiriman ke kotak masuk bergantung pada filter penyedia email penerima.
     </p>

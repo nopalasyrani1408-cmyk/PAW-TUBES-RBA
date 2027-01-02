@@ -77,7 +77,7 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
                     <span class="badge badge-lunas">Kelas Disetujui Pemilik</span>
                     @if($bannerEnrollment->reserved_until)
-                        <span class="badge badge-belum_lunas">Batas Reservasi: {{ $bannerEnrollment->reserved_until->translatedFormat('d M Y · H.i') }} WIB</span>
+                        <span class="badge badge-belum_lunas">Tempat disimpan sampai {{ $bannerEnrollment->reserved_until->translatedFormat('d M Y · H.i') }} WIB</span>
                     @endif
                 </div>
                 <h1 class="page-title" style="font-size: 22px;">
@@ -88,7 +88,7 @@
                 </p>
             @elseif($latestEnrollment && $latestEnrollment->status === 'menunggu_respons_wali')
                 <span class="badge badge-info" style="margin-bottom: 10px;">Tawaran Jadwal / Tarif Alternatif</span>
-                <h1 class="page-title" style="font-size: 22px;">Pemilik Menawarkan Alternatif untuk {{ $selectedStudent->nama_siswa }}</h1>
+                <h1 class="page-title" style="font-size: 22px;">Pilihan Jadwal Lain untuk {{ $selectedStudent->nama_siswa }}</h1>
                 <p class="page-sub" style="color: var(--rba-text-primary); margin-top: 6px;">
                     Bandingkan jadwal dan biaya baru pada menu Daftar Kelas sebelum memutuskan. Belum ada tagihan yang terbit.
                 </p>
@@ -115,7 +115,7 @@
             @elseif($selectedUnpaid)
                 <a href="{{ route('wali.tagihan.show', $selectedUnpaid) }}" class="btn btn-amber">Lihat Tagihan Belum Lunas</a>
             @elseif($latestEnrollment && $latestEnrollment->status === 'menunggu_persetujuan')
-                <a href="{{ route('wali.daftar', ['student_id' => $selectedStudent->id]) }}" class="btn btn-amber">Pantau Status Pengajuan</a>
+                <a href="{{ route('wali.daftar', ['student_id' => $selectedStudent->id]) }}" class="btn btn-amber">Lihat Status Pendaftaran</a>
             @else
                 <a href="{{ route('wali.daftar', ['student_id' => $selectedStudent->id]) }}" class="btn btn-amber">Ajukan Kelas Baru</a>
             @endif

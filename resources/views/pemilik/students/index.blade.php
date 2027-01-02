@@ -97,7 +97,7 @@
 </details>
 
 <details class="add-panel">
-    <summary><span>+ Tambah Profil Siswa Master</span><span class="text-muted" style="font-size: 12.5px; font-weight: 600;">Buka / Tutup</span></summary>
+    <summary><span>+ Tambah Siswa</span><span class="text-muted" style="font-size: 12.5px; font-weight: 600;">Buka / Tutup</span></summary>
     <div class="add-panel-body">
         <form method="POST" action="{{ route('pemilik.students.store') }}">
             @csrf
@@ -264,7 +264,7 @@
                                 <button type="submit" class="btn btn-success btn-sm">Aktifkan Kembali</button>
                             </form>
                         @endif
-                        <form method="POST" action="{{ route('pemilik.students.destroy', $s) }}" onsubmit="return confirm('Hapus siswa ini?')">
+                        <form method="POST" action="{{ route('pemilik.students.destroy', $s) }}" onsubmit="return confirm('Hapus data siswa ini dari daftar siswa?')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>

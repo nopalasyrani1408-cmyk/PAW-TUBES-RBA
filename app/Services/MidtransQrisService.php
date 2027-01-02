@@ -193,7 +193,7 @@ class MidtransQrisService
         $billing = $attempt->billing()->with(['student.wali', 'program'])->firstOrFail();
 
         if ($billing->isLunas() || $attempt->status === 'settlement') {
-            return ['status' => 'settlement', 'message' => 'Pembayaran QRIS Midtrans telah terkonfirmasi Lunas.'];
+            return ['status' => 'settlement', 'message' => 'Pembayaran QRIS sudah diterima. Tagihan Anda lunas.'];
         }
 
         if ($attempt->status === 'needs_review') {
@@ -201,7 +201,7 @@ class MidtransQrisService
         }
 
         if ($attempt->status === 'failed') {
-            return ['status' => 'failed', 'message' => $attempt->failure_reason ?: 'Pembuatan QRIS gagal. Silakan coba lagi atau pilih Transfer Bank.'];
+            return ['status' => 'failed', 'message' => 'Kode QR belum bisa dibuat. Jika saldo belum terpotong, coba lagi atau pilih transfer bank. Jika sudah terpotong, hubungi RBA.'];
         }
 
         if ($this->isLiveConfigured()) {
@@ -222,12 +222,12 @@ class MidtransQrisService
                     }
                 }
             } catch (\Throwable) {
-                return ['status' => 'pending', 'message' => 'Status Midtrans belum dapat dijangkau. Coba periksa lagi beberapa saat.'];
+                return ['status' => 'pending', 'message' => 'Status pembayaran belum bisa diperiksa. Coba lagi sebentar. Jika sudah membayar, jangan bayar lagi.'];
             }
         }
 
         if ($attempt->status === 'uncertain') {
-            return ['status' => 'uncertain', 'message' => 'Status transaksi belum pasti. Coba periksa ulang sebelum membuat QR baru.'];
+            return ['status' => 'uncertain', 'message' => 'Pembayaran belum bisa dipastikan. Periksa statusnya lagi sebelum membuat kode QR baru.'];
         }
 
         if ($attempt->expires_at && $attempt->expires_at->isPast()) {
@@ -238,7 +238,7 @@ class MidtransQrisService
             return ['status' => 'expired', 'message' => 'Kode QR telah berakhir tanpa dana masuk. Anda dapat membuat QR baru atau memilih Transfer Bank.'];
         }
 
-        return ['status' => 'pending', 'message' => 'Menunggu pembayaran QRIS Midtrans. Tidak perlu mengunggah bukti.'];
+        return ['status' => 'pending', 'message' => 'Kami masih menunggu konfirmasi pembayaran QRIS. Anda tidak perlu mengunggah bukti.'];
     }
 
     public function verifySignature(array $payload): bool

@@ -245,11 +245,11 @@ class BillingSettlementService
             }
 
             if ($bill->jenis_tagihan !== 'pendaftaran_awal' && !$isOwner) {
-                return ['ok' => false, 'message' => 'Pembatalan mandiri hanya berlaku untuk tagihan pendaftaran awal.'];
+                return ['ok' => false, 'message' => 'Hanya tagihan pendaftaran awal yang bisa Anda batalkan sendiri. Untuk tagihan lain, hubungi RBA.'];
             }
 
             if (in_array($bill->payment_process_status, ['bukti_sedang_diperiksa', 'perlu_pemeriksaan_selisih'], true)) {
-                return ['ok' => false, 'message' => 'Pembatalan ditahan karena bukti atau transaksi pembayaran sedang diperiksa.'];
+                return ['ok' => false, 'message' => 'Pendaftaran belum bisa dibatalkan selama pembayaran diperiksa. Tunggu hasil pemeriksaan.'];
             }
 
             $activeQris = $bill->paymentAttempts()
@@ -290,7 +290,7 @@ class BillingSettlementService
                 return [
                     'ok' => true,
                     'is_initial' => true,
-                    'message' => 'Pendaftaran awal dibatalkan dan kursi telah dilepaskan.',
+                    'message' => 'Pendaftaran awal sudah dibatalkan. Tempat di kelas kini tersedia untuk siswa lain.',
                     'billing' => $bill->fresh(['student.wali', 'program']),
                 ];
             }

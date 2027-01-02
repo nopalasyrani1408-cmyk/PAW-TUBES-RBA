@@ -30,7 +30,7 @@
                 </div>
             </div>
             <div style="background: var(--rba-status-warning-bg); border: 1px solid #FCD34D; border-radius: 10px; padding: 12px 14px;">
-                <div style="font-size: 12px; color: var(--rba-status-warning);">Batas Reservasi Kursi</div>
+                <div style="font-size: 12px; color: var(--rba-status-warning);">Tempat disimpan sampai</div>
                 <div class="tabular" style="font-size: 15px; font-weight: 800; color: var(--rba-status-warning); margin-top: 2px;">
                     {{ $billing->enrollment?->reserved_until ? $billing->enrollment->reserved_until->translatedFormat('d M Y · H.i') . ' WIB' : ($billing->jatuh_tempo ? $billing->jatuh_tempo->translatedFormat('d M Y') : '-') }}
                 </div>
@@ -39,8 +39,8 @@
 
         @if(in_array($attempt->status, ['failed', 'uncertain'], true))
             <div class="alert alert-danger" role="alert" style="flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 18px;">
-                <strong>{{ $attempt->status === 'uncertain' ? 'Status Pembayaran QRIS Belum Pasti' : 'Gagal Membuat Kode QRIS Midtrans' }}</strong>
-                <span>{{ $attempt->failure_reason ?: 'Layanan penyedia pembayaran sedang tidak dapat dihubungi. Tidak ada kode QR yang diterbitkan.' }}</span>
+                <strong>{{ $attempt->status === 'uncertain' ? 'Pembayaran belum bisa dipastikan' : 'Kode QR belum bisa dibuat' }}</strong>
+                <span>Pilih Periksa Status untuk melihat informasi terbaru. Jika saldo sudah terpotong, jangan bayar lagi. Hubungi RBA jika status belum berubah.</span>
             </div>
             <div class="header-actions">
                 <form method="POST" action="{{ route('wali.tagihan.qris.check', $billing) }}">
@@ -64,7 +64,7 @@
             </div>
             <div>
                 <span class="badge {{ $attempt->status === 'expired' ? 'badge-ditolak' : 'badge-belum_lunas' }}" style="margin-bottom: 8px;">
-                    {{ $attempt->status === 'expired' ? 'Kode QR Kedaluwarsa' : ($isSandboxMode ? 'Mode Simulasi Lokal (Menunggu Bayar)' : 'Menunggu Pembayaran (Pending)') }}
+                    {{ $attempt->status === 'expired' ? 'Kode QR Kedaluwarsa' : ($isSandboxMode ? 'Uji coba · Menunggu pembayaran' : 'Menunggu Pembayaran') }}
                 </span>
                 <div class="tabular text-navy" style="font-size: 26px; font-weight: 800; margin-bottom: 10px;">
                     Rp {{ number_format($billing->total_bayar, 0, ',', '.') }}
@@ -95,16 +95,16 @@
             @if($isSandboxMode && $attempt->isActiveQris())
                 <form method="POST" action="{{ route('wali.tagihan.qris.simulate', $billing) }}">
                     @csrf
-                    <button type="submit" class="btn btn-success">Simulasi Bayar Midtrans (Sandbox)</button>
+                    <button type="submit" class="btn btn-success">Coba Bayar Tanpa Uang Asli</button>
                 </form>
             @endif
         </div>
 
         @if(!empty($isMidtransSandboxKey))
             <div style="margin-top: 14px; background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--rba-text-heading); line-height: 1.55;">
-                <strong>Mode Midtrans Sandbox Aktif.</strong>
+                <strong>Ini simulasi pembayaran. Jangan gunakan uang asli.</strong>
                 Uji pembayaran menggunakan
-                <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener" style="color: var(--rba-brand-primary); font-weight: 700; text-decoration: underline;">Simulator QRIS Midtrans Sandbox</a>,
+                <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener" style="color: var(--rba-brand-primary); font-weight: 700; text-decoration: underline;">Simulasi QRIS Midtrans</a>,
                 lalu klik tombol <strong>Periksa Status Pembayaran</strong> di atas setelah selesai membayar.
             </div>
         @endif
@@ -145,7 +145,7 @@
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <a href="{{ route('wali.tagihan') }}" class="btn btn-outline btn-sm" style="flex: 1;">Nanti</a>
             @if($billing->jenis_tagihan === 'pendaftaran_awal')
-                <form method="POST" action="{{ route('wali.tagihan.cancel', $billing) }}" style="flex: 1;" onsubmit="return confirm('Batalkan pendaftaran awal ini dan lepas kursi?')">
+                <form method="POST" action="{{ route('wali.tagihan.cancel', $billing) }}" style="flex: 1;" onsubmit="return confirm('Batalkan pendaftaran ini? Tempat anak bisa diambil siswa lain dan tagihan awal akan dibatalkan.')">
                     @csrf
                     <button type="submit" class="btn btn-danger-soft btn-sm btn-block">Batalkan Pendaftaran</button>
                 </form>

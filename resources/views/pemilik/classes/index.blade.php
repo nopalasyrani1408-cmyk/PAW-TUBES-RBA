@@ -131,7 +131,7 @@
                                     <button type="submit" class="btn btn-primary btn-sm">Simpan Kelas</button>
                                 </form>
                             </details>
-                            <form method="POST" action="{{ route('pemilik.classes.destroy', $c) }}" onsubmit="return confirm('Hapus kelas ini?')">
+                            <form method="POST" action="{{ route('pemilik.classes.destroy', $c) }}" onsubmit="return confirm('Hapus kelas ini dari daftar kelas?')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
@@ -147,7 +147,7 @@
 <div class="card">
     <div class="card-header" style="flex-wrap: wrap;">
         <div>
-            <h2 class="card-title">Agenda Sesi Pertemuan (WIB) · Ganti Tentor &amp; Tutup Pertemuan</h2>
+            <h2 class="card-title">Jadwal Pertemuan (WIB) · Ganti Tentor &amp; Tutup Pertemuan</h2>
             <p style="font-size: 12.5px; color: var(--rba-text-muted); margin-top: 2px;">Perubahan tentor atau tanggal dicek bentroknya lalu dikirim otomatis lewat email hanya ke keluarga terdampak.</p>
         </div>
     </div>
@@ -260,7 +260,7 @@
                                     </form>
                                 </details>
                             @elseif($s->status === 'selesai' && $s->honor_terutang && !$s->honor_dibayar)
-                                <form method="POST" action="{{ route('pemilik.sessions.pay-honor', $s) }}" onsubmit="return confirm('Catat pembayaran honor tentor Rp {{ number_format((int) $s->honor_tentor, 0, ',', '.') }} ke laporan kas?')">
+                                <form method="POST" action="{{ route('pemilik.sessions.pay-honor', $s) }}" onsubmit="return confirm('Catat honor tentor sebesar Rp {{ number_format((int) $s->honor_tentor, 0, ',', '.') }} sebagai pengeluaran?')">
                                     @csrf
                                     <button type="submit" class="btn btn-amber btn-sm">Catat Bayar Honor</button>
                                 </form>

@@ -128,7 +128,7 @@ class AuthController extends Controller
     public function selectProgram(Request $request, Program $program)
     {
         if (!$program->status_aktif) {
-            return redirect()->route('beranda')->with('error', 'Program yang dipilih sedang tidak aktif.');
+            return redirect()->route('beranda')->with('error', 'Program ini belum tersedia. Silakan pilih program lain.');
         }
 
         $request->session()->put('selected_program_id', $program->id);
@@ -213,7 +213,7 @@ class AuthController extends Controller
                 $request->session()->put('pending_activation_email', $user->email);
 
                 return redirect()->route('activation.notice')
-                    ->with('error', 'Akun Anda belum diaktifkan. Silakan buka tautan aktivasi di email atau kirim ulang tautan.');
+                    ->with('error', 'Buka tautan di email untuk mengaktifkan akun. Jika email belum masuk, minta tautan baru.');
             }
 
             $selectedRole = $validated['role'] ?? null;
@@ -333,7 +333,7 @@ class AuthController extends Controller
         }
 
         return redirect()->route('activation.notice')
-            ->with('success', 'Akun berhasil dibuat. Kami telah mengirim tautan aktivasi sekali pakai ke email Anda.');
+            ->with('success', 'Akun sudah dibuat. Buka email Anda untuk mengaktifkannya. Tautan hanya bisa digunakan sekali.');
     }
 
     public function activationNotice(Request $request)
@@ -351,7 +351,7 @@ class AuthController extends Controller
 
         if (!$user || $user->isActivated()) {
             return redirect()->route('activation.notice')
-                ->with('error', 'Tautan aktivasi sudah digunakan atau tidak valid. Silakan minta tautan baru.');
+                ->with('error', 'Tautan aktivasi ini sudah tidak bisa digunakan. Silakan minta tautan baru.');
         }
 
         if ($user->activation_expires_at && $user->activation_expires_at->isPast()) {
@@ -578,7 +578,7 @@ class AuthController extends Controller
         AuditLog::record($user->id, 'password_reset_completed', 'User', $user->id);
 
         return redirect()->route('login')
-            ->with('success', 'Kata sandi berhasil diperbarui dan sesi lama diakhiri. Silakan masuk dengan kata sandi baru.');
+            ->with('success', 'Kata sandi sudah diganti. Anda telah keluar dari perangkat sebelumnya. Silakan masuk lagi dengan kata sandi baru.');
     }
 
     public function logout(Request $request)

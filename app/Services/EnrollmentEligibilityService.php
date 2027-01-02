@@ -33,17 +33,17 @@ class EnrollmentEligibilityService
         ?int $ignoreEnrollmentId = null
     ): array {
         if ($actor->isWali() && (int) $student->user_id !== (int) $actor->id) {
-            return ['ok' => false, 'code' => 'unauthorized', 'message' => 'Akses ditolak. Data anak tidak terhubung dengan akun keluarga Anda.'];
+            return ['ok' => false, 'code' => 'unauthorized', 'message' => 'Profil anak ini tidak terdaftar di akun Anda. Silakan pilih profil lain.'];
         }
 
         if (!RbaPeriod::isValidMonth($periodeBulan)) {
-            return ['ok' => false, 'code' => 'invalid_period', 'message' => 'Format periode belajar tidak valid (gunakan YYYY-MM).'];
+            return ['ok' => false, 'code' => 'invalid_period', 'message' => 'Periksa tahun dan bulan belajar. Gunakan format seperti 2027-01 untuk Januari 2027.'];
         }
 
         $unpaid = $student->activeUnpaidBillings()->oldest('jatuh_tempo')->first();
         if ($unpaid) {
             $detailMsg = $unpaid->payment_process_status === 'bukti_sedang_diperiksa'
-                ? "Bukti pembayaran tagihan {$unpaid->kode_tagihan} untuk {$student->nama_siswa} sedang diperiksa. Pengajuan program baru terkunci sementara hingga tagihan tersebut Lunas."
+                ? "Bukti pembayaran tagihan {$unpaid->kode_tagihan} untuk {$student->nama_siswa} sedang diperiksa. Tunggu sampai tagihan berstatus Lunas sebelum mendaftar program baru."
                 : "{$student->nama_siswa} masih memiliki tagihan aktif Belum Lunas ({$unpaid->kode_tagihan}). Lunasi tagihan tersebut sebelum mengajukan program baru. Saudara dalam akun yang sama tetap dapat mendaftar.";
 
             return [
@@ -102,12 +102,12 @@ class EnrollmentEligibilityService
         }
 
         if ($studyClass->availableSeatsCount() <= 0) {
-            return ['ok' => false, 'code' => 'class_full', 'message' => "Kursi untuk kelas {$studyClass->nama_kelas} sudah penuh (0 kursi tersisa). Silakan lihat jadwal lain."];
+            return ['ok' => false, 'code' => 'class_full', 'message' => "Kelas {$studyClass->nama_kelas} sudah penuh. Silakan pilih jadwal lain."];
         }
 
         // Fixed-schedule classes must have at least one upcoming active session (RBA-14).
         if (!$program->butuh_penawaran && !$studyClass->hasBookableSessions()) {
-            return ['ok' => false, 'code' => 'no_bookable_sessions', 'message' => "Kelas {$studyClass->nama_kelas} belum memiliki tanggal sesi mendatang yang terjadwal. Pilih kelas lain atau hubungi RBA."];
+            return ['ok' => false, 'code' => 'no_bookable_sessions', 'message' => "Jadwal berikutnya untuk kelas {$studyClass->nama_kelas} belum tersedia. Pilih kelas lain atau hubungi RBA."];
         }
 
         $sessions = $studyClass->sessions()->upcomingActive()->get();
@@ -420,7 +420,7 @@ class EnrollmentEligibilityService
             'ok' => true,
             'code' => 'submitted',
             'enrollment' => $enrollment->fresh(['student', 'program', 'studyClass']),
-            'message' => "Pengajuan {$enrollment->kode_pendaftaran} berhasil dikirim. Menunggu persetujuan Pemilik RBA (belum ada tagihan).",
+            'message' => "Pengajuan {$enrollment->kode_pendaftaran} sudah dikirim. Silakan tunggu persetujuan pemilik RBA. Belum ada tagihan.",
         ];
     }
 

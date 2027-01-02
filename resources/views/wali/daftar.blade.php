@@ -5,7 +5,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Daftar Kelas</h1>
-        <p class="page-sub">Bandingkan tanggal pertemuan aktual, jam WIB, sisa kursi, dan total biaya sebelum mengajukan kelas. Belum ada tagihan sebelum Pemilik menyetujui.</p>
+        <p class="page-sub">Pilih jadwal yang sesuai dan periksa biayanya. Tagihan baru dibuat setelah pemilik RBA menyetujui pendaftaran.</p>
     </div>
 </div>
 
@@ -345,7 +345,7 @@
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 8px; flex-wrap: wrap;">
-                        <a href="{{ route('wali.dashboard') }}" class="btn btn-outline" onclick="return confirm('Kembali tanpa mengirim pengajuan? Tidak ada tagihan yang diterbitkan.')">Batal Tanpa Biaya</a>
+                        <a href="{{ route('wali.dashboard') }}" class="btn btn-outline" onclick="return confirm('Kembali tanpa mendaftar? Anda tidak akan ditagih.')">Batal Tanpa Biaya</a>
                         <button type="submit" class="btn btn-amber btn-lg">
                             {{ $selectedProgram->butuh_penawaran ? 'Minta Penawaran Home Visit' : 'Ajukan Kelas' }}
                         </button>
@@ -377,7 +377,7 @@
                 <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Kelas Dipilih</span><strong id="sumClass" class="text-navy">{{ $selectedProgram && $selectedProgram->butuh_penawaran ? 'Penawaran Pemilik' : 'Belum dipilih' }}</strong></div>
                 <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Biaya Daftar Awal</span><strong class="text-green">Rp 0</strong></div>
                 <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Tarif Layanan</span><strong class="tabular text-navy">{{ $selectedProgram ? $selectedProgram->displayTarifLabel() : 'Rp 0' }}</strong></div>
-                <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Modul Opsional</span><strong id="sumModul" class="tabular">Rp 0</strong></div>
+                <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Modul Pilihan</span><strong id="sumModul" class="tabular">Rp 0</strong></div>
                 <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Diskon Paket / Saudara</span><strong id="sumDiskon" class="tabular text-green">- Rp 0</strong></div>
                 <div style="border-top: 1px solid var(--rba-border-default); padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-weight: 700; color: var(--rba-text-heading);">Estimasi Total</span>
@@ -461,7 +461,7 @@
                         @elseif($enr->status === 'aktif')
                             <a href="{{ route('wali.jadwal', ['student_id' => $enr->student_id]) }}" class="btn btn-outline btn-sm">Lihat Jadwal</a>
                         @elseif($enr->status === 'menunggu_persetujuan')
-                            <form method="POST" action="{{ route('wali.pengajuan.withdraw', $enr) }}" onsubmit="return confirm('Tarik pengajuan ini tanpa tagihan?')">
+                            <form method="POST" action="{{ route('wali.pengajuan.withdraw', $enr) }}" onsubmit="return confirm('Batalkan pengajuan kelas ini? Anda tidak akan ditagih.')">
                                 @csrf
                                 <button type="submit" class="btn btn-danger-soft btn-sm">Batalkan Pengajuan</button>
                             </form>

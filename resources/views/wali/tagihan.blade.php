@@ -5,7 +5,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Tagihan &amp; Pembayaran</h1>
-        <p class="page-sub">Status tagihan hanya Lunas atau Belum Lunas. Pilih QRIS Midtrans otomatis atau Transfer Bank manual.</p>
+        <p class="page-sub">Lihat tagihan anak Anda dan bayar dengan QRIS atau transfer bank.</p>
     </div>
     <span class="badge badge-info">{{ $billings->count() }} tagihan</span>
 </div>
@@ -13,7 +13,7 @@
 <form method="GET" action="{{ route('wali.tagihan') }}" class="card" style="margin-bottom: 20px;">
     <div class="form-grid">
         <div>
-            <label for="billStudent">Filter Anak</label>
+            <label for="billStudent">Pilih Anak</label>
             <select id="billStudent" name="student_id">
                 <option value="">Semua Anak</option>
                 @foreach($students as $st)
@@ -99,7 +99,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="6" class="empty-state"><strong>Belum ada tagihan pada filter ini</strong>Tagihan pendaftaran awal dan SPP bulanan anak Anda akan tampil di sini.</td></tr>
+            <tr><td colspan="6" class="empty-state"><strong>Tidak ada tagihan yang sesuai</strong>Tagihan pendaftaran awal dan SPP bulanan anak Anda akan tampil di sini.</td></tr>
             @endforelse
         </tbody>
     </table>

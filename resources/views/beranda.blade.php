@@ -226,7 +226,7 @@
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input type="search" id="edProgSearch" placeholder="Cari program, misal Reguler atau biMBA" aria-label="Cari program" oninput="applyProgramFilter()">
                     </div>
-                    <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="resetProgramFilter()">Reset</button>
+                    <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="resetProgramFilter()">Atur Ulang</button>
                 </div>
 
                 <div class="ed-filter-pills" role="tablist" aria-label="Filter kategori program">
@@ -350,7 +350,7 @@
                         <option value="malam">Malam (18.00+ WIB)</option>
                     </select>
                 </div>
-                <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="resetPublicSchedule()">Reset</button>
+                <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" onclick="resetPublicSchedule()">Atur Ulang</button>
             </div>
 
             <div id="edScheduleList" class="ed-sched-list" aria-live="polite"></div>
@@ -590,7 +590,7 @@
         <div class="ed-modal-head">
             <div>
                 <h3 id="termsModalTitle" style="font-size: 20px; font-weight: 800; color: var(--ed-navy);">Ketentuan Layanan RBA (v2.0)</h3>
-                <p style="font-size: 14px; color: var(--ed-muted); margin-top: 2px;">Aturan pendaftaran, jadwal kelas, reservasi kursi, dan pembayaran.</p>
+                <p style="font-size: 14px; color: var(--ed-muted); margin-top: 2px;">Aturan pendaftaran, jadwal kelas, pemesanan tempat, dan pembayaran.</p>
             </div>
             <button type="button" class="ed-modal-close" onclick="closeEdModal('termsModal')" aria-label="Tutup ketentuan">&times;</button>
         </div>
@@ -744,7 +744,7 @@ function renderPublicSchedule() {
 
         const waTopicText = `Halo admin RBA, saya ingin menanyakan alternatif kelas untuk ${item.class_name} (jenjang ${item.jenjang}, periode ${formatMonthLabel(item.periode)}).`;
         const actionHtml = (item.is_full || !item.has_bookable)
-            ? `<button type="button" class="ed-btn ed-btn-outline ed-btn-sm" data-wa-topic="${esc(waTopicText)}" onclick="openEdModal('waModal', this, this.dataset.waTopic)">Tanya Alternatif</button>`
+            ? `<button type="button" class="ed-btn ed-btn-outline ed-btn-sm" data-wa-topic="${esc(waTopicText)}" onclick="openEdModal('waModal', this, this.dataset.waTopic)">Tanya Jadwal Lain</button>`
             : `<a href="${esc(item.select_url)}" class="ed-btn ed-btn-yellow ed-btn-sm">${item.butuh_penawaran ? 'Minta Penawaran' : 'Pilih Jadwal'}</a>`;
 
         const datesHtml = item.dates.length > 0

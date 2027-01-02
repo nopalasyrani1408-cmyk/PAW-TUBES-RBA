@@ -66,7 +66,7 @@
                 <a href="{{ route('wali.tagihan.receipt', $billing) }}" class="btn btn-primary">Unduh / Cetak Kuitansi ({{ $billing->receipt_number }})</a>
                 <a href="{{ route('wali.jadwal', ['student_id' => $billing->student_id]) }}" class="btn btn-outline">Lihat Jadwal Kelas</a>
             @elseif(!$billing->isCancelled() && !$billing->isPaymentLocked())
-                <a href="{{ route('wali.tagihan.qris', $billing) }}" class="btn btn-amber">Bayar via QRIS Midtrans</a>
+                <a href="{{ route('wali.tagihan.qris', $billing) }}" class="btn btn-amber">Bayar dengan QRIS</a>
                 <a href="{{ route('wali.tagihan.transfer', $billing) }}" class="btn btn-outline">Bayar via Transfer Bank</a>
             @endif
         </div>
@@ -76,7 +76,7 @@
         <h2 class="card-title" style="margin-bottom: 12px;">Informasi &amp; Opsi Pendaftaran</h2>
         @if($billing->enrollment && $billing->enrollment->reserved_until && !$billing->isLunas() && !$billing->isCancelled())
             <div style="background: var(--rba-status-warning-bg); border: 1px solid #FCD34D; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px;">
-                <strong style="color: var(--rba-status-warning);">Batas Reservasi Kursi</strong>
+                <strong style="color: var(--rba-status-warning);">Tempat disimpan sampai</strong>
                 <div style="margin-top: 2px; font-weight: 700;">{{ $billing->enrollment->reserved_until->translatedFormat('d F Y · H.i') }} WIB</div>
             </div>
         @endif
@@ -86,7 +86,7 @@
         </p>
 
         @if($billing->jenis_tagihan === 'pendaftaran_awal' && !$billing->isLunas() && !$billing->isCancelled() && !$billing->isPaymentLocked())
-            <form method="POST" action="{{ route('wali.tagihan.cancel', $billing) }}" onsubmit="return confirm('Batalkan pendaftaran awal ini? Kursi yang ditahan akan dilepaskan dan tagihan awal ditutup.')">
+            <form method="POST" action="{{ route('wali.tagihan.cancel', $billing) }}" onsubmit="return confirm('Batalkan pendaftaran ini? Tempat anak bisa diambil siswa lain dan tagihan awal akan dibatalkan.')">
                 @csrf
                 <input type="hidden" name="reason" value="Wali memilih membatalkan pendaftaran sebelum membayar.">
                 <button type="submit" class="btn btn-danger-soft btn-block">Batalkan Pendaftaran &amp; Lepas Kursi</button>

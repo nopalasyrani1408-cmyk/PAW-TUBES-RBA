@@ -18,7 +18,7 @@
             <div><label>Alamat *</label><input type="text" name="rba_address" value="{{ old('rba_address', $rbaAddress) }}" required></div>
             <div><label>WhatsApp Resmi *</label><input type="text" name="rba_whatsapp" value="{{ old('rba_whatsapp', $rbaWhatsapp) }}" required></div>
             <div><label>Email Resmi *</label><input type="email" name="rba_email" value="{{ old('rba_email', $rbaEmail) }}" required></div>
-            <div><label>Batas Reservasi Kursi (Jam) *</label><input type="number" name="reservation_hours" value="{{ old('reservation_hours', $reservationHours) }}" min="1" max="72" required></div>
+            <div><label>Batas Waktu Pemesanan Tempat (Jam) *</label><input type="number" name="reservation_hours" value="{{ old('reservation_hours', $reservationHours) }}" min="1" max="72" required></div>
         </div>
 
         <div class="grid-2" style="margin-bottom: 14px;">
@@ -77,7 +77,7 @@
                         @csrf
                         <button type="submit" class="btn btn-outline btn-sm">{{ $pc->status_aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                     </form>
-                    <form method="POST" action="{{ route('pemilik.promos.destroy', $pc) }}" onsubmit="return confirm('Hapus kode promo?')">
+                    <form method="POST" action="{{ route('pemilik.promos.destroy', $pc) }}" onsubmit="return confirm('Hapus kode promo ini? Kode ini tidak bisa digunakan lagi.')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
@@ -127,7 +127,7 @@
 
 <div class="card" style="margin-bottom: 24px;" data-reveal>
     <div class="card-header">
-        <h2 class="card-title">Moderasi Ulasan Wali Murid ({{ $testimonials->count() }})</h2>
+        <h2 class="card-title">Tinjau Ulasan Wali Murid ({{ $testimonials->count() }})</h2>
         <span class="badge badge-info">Tampil di Website</span>
     </div>
     @forelse($testimonials as $t)
@@ -156,7 +156,7 @@
             <h2 class="card-title">Riwayat Pengiriman Email</h2>
             <p style="font-size: 12.5px; color: var(--rba-text-muted); margin-top: 2px;">Kegagalan email tidak membatalkan transaksi. Pemilik dapat memperbaiki alamat lalu mengirim ulang tanpa menggandakan tagihan.</p>
         </div>
-        <span class="badge badge-info">{{ $emailLogs->count() }} log terakhir</span>
+        <span class="badge badge-info">{{ $emailLogs->count() }} catatan terakhir</span>
     </div>
 
     <div class="grid-2" style="margin-bottom: 16px;" aria-label="Status Integrasi Email dan Midtrans">
@@ -164,16 +164,16 @@
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
                 <strong class="text-navy" style="font-size: 13px;">Pengiriman Email</strong>
                 @if($mailLive)
-                    <span class="badge badge-lunas">SMTP Aktif ({{ strtoupper($mailMailer) }})</span>
+                    <span class="badge badge-lunas">Pengiriman email aktif</span>
                 @else
-                    <span class="badge badge-belum_lunas">Mode Log Server ({{ strtoupper($mailMailer) }})</span>
+                    <span class="badge badge-belum_lunas">Uji coba · Email tidak dikirim</span>
                 @endif
             </div>
             <p style="font-size: 12px; color: var(--rba-text-muted); line-height: 1.5;">
                 @if($mailLive)
-                    Notifikasi email dikirim langsung melalui mailer {{ strtoupper($mailMailer) }}.
+                    RBA mengirim pemberitahuan ke alamat email penerima.
                 @else
-                    Atur variabel MAIL_MAILER=smtp beserta kredensial SMTP di Railway agar email masuk ke kotak masuk Gmail.
+                    Email hanya dicatat. Hubungi pengelola situs untuk mengaktifkan pengiriman email.
                 @endif
             </p>
         </div>
@@ -181,16 +181,16 @@
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
                 <strong class="text-navy" style="font-size: 13px;">Pembayaran QRIS Midtrans</strong>
                 @if($midtransLive)
-                    <span class="badge badge-lunas">{{ $midtransProduction ? 'Midtrans Produksi Aktif' : 'Midtrans Sandbox Aktif' }}</span>
+                    <span class="badge badge-lunas">{{ $midtransProduction ? 'Pembayaran asli aktif' : 'Uji coba · Tanpa uang asli' }}</span>
                 @else
-                    <span class="badge badge-belum_lunas">Mode Simulasi Lokal</span>
+                    <span class="badge badge-belum_lunas">Uji coba di aplikasi</span>
                 @endif
             </div>
             <p style="font-size: 12px; color: var(--rba-text-muted); line-height: 1.5;">
                 @if($midtransLive)
-                    QRIS terhubung ke API Midtrans ({{ $midtransProduction ? 'Produksi' : 'Sandbox' }}).
+                    QRIS terhubung ke Midtrans ({{ $midtransProduction ? 'pembayaran asli' : 'uji coba' }}).
                 @else
-                    Atur MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY di Railway untuk mengaktifkan QRIS Midtrans resmi.
+                    Hubungi pengelola situs untuk mengaktifkan pembayaran QRIS melalui Midtrans.
                 @endif
             </p>
         </div>
@@ -224,7 +224,7 @@
                     </td>
                     <td>
                         <span class="badge {{ $log->status === 'sent' ? 'badge-lunas' : 'badge-ditolak' }}">
-                            {{ $log->status === 'sent' ? ($mailLive ? 'Diterima Transport' : 'Simulasi Log') : 'Gagal' }}
+                            {{ $log->status === 'sent' ? ($mailLive ? 'Diterima layanan email' : 'Uji coba · Dicatat saja') : 'Gagal' }}
                         </span>
                     </td>
                     <td>
@@ -236,7 +236,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="empty-state">Belum ada log pengiriman email.</td></tr>
+                <tr><td colspan="5" class="empty-state">Belum ada riwayat pengiriman email.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -254,7 +254,7 @@
             <span class="text-muted">{{ $al->actor->name ?? 'Sistem' }} &middot; {{ $al->created_at->translatedFormat('d M Y H.i') }} WIB</span>
         </div>
     @empty
-        <div class="empty-state" style="padding: 16px;">Belum ada catatan audit.</div>
+        <div class="empty-state" style="padding: 16px;">Belum ada riwayat aktivitas.</div>
     @endforelse
 </div>
 @endsection

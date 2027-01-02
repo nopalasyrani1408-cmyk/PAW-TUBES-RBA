@@ -105,7 +105,7 @@
                                 <button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button>
                             </form>
                         </details>
-                        <form method="POST" action="{{ route('pemilik.programs.destroy', $p) }}" onsubmit="return confirm('Hapus program ini?')">
+                        <form method="POST" action="{{ route('pemilik.programs.destroy', $p) }}" onsubmit="return confirm('Hapus program ini dari daftar program belajar?')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-danger-soft btn-sm">Hapus</button>
