@@ -18,7 +18,7 @@
             <div><label>Alamat *</label><input type="text" name="rba_address" value="{{ old('rba_address', $rbaAddress) }}" required></div>
             <div><label>WhatsApp Resmi *</label><input type="text" name="rba_whatsapp" value="{{ old('rba_whatsapp', $rbaWhatsapp) }}" required></div>
             <div><label>Email Resmi *</label><input type="email" name="rba_email" value="{{ old('rba_email', $rbaEmail) }}" required></div>
-            <div><label>Batas Reservasi Kursi (Jam) *</label><input type="number" name="reservation_hours" value="{{ old('reservation_hours', $reservationHours) }}" min="1" max="72" required></div>
+            <div><label>Batas Waktu Bayar (Jam) *</label><input type="number" name="reservation_hours" value="{{ old('reservation_hours', $reservationHours) }}" min="1" max="72" required></div>
         </div>
 
         <div class="grid-2" style="margin-bottom: 14px;">
@@ -224,7 +224,7 @@
                     </td>
                     <td>
                         <span class="badge {{ $log->status === 'sent' ? 'badge-lunas' : 'badge-ditolak' }}">
-                            {{ $log->status === 'sent' ? ($mailLive ? 'Diterima Transport' : 'Simulasi Log') : 'Gagal' }}
+                            {{ $log->status === 'sent' ? ($mailLive ? 'Terkirim' : 'Mode Uji') : 'Gagal' }}
                         </span>
                     </td>
                     <td>
@@ -248,7 +248,7 @@
     @forelse($auditLogs as $al)
         <div style="padding: 8px 12px; border-bottom: 1px solid #F1F5F9; font-size: 12.5px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
             <div>
-                <strong class="text-navy">{{ $al->action }}</strong> ({{ $al->object_type }} #{{ $al->object_id ?? '-' }})
+                <strong class="text-navy">{{ $al->actionLabel() }}</strong>
                 @if($al->reason) · <span class="text-muted">{{ $al->reason }}</span> @endif
             </div>
             <span class="text-muted">{{ $al->actor->name ?? 'Sistem' }} &middot; {{ $al->created_at->translatedFormat('d M Y H.i') }} WIB</span>

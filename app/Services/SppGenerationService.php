@@ -48,7 +48,7 @@ class SppGenerationService
                 'skipped_count' => count($preview['skipped']),
                 'review_count' => count($preview['needs_review']),
                 'created' => [],
-                'message' => 'Daftar pratinjau berubah sejak terakhir dimuat. Muat ulang pratinjau sebelum menerbitkan SPP.',
+                'message' => 'Data siswa baru saja berubah. Klik Tampilkan Daftar dulu sebelum menerbitkan SPP.',
             ];
         }
 

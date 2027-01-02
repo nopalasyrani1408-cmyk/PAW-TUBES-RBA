@@ -5,11 +5,11 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
-        <p class="page-sub">Status tagihan hanya Lunas atau Belum Lunas. Laba bersih dihitung dari kas masuk Lunas dikurangi koreksi pengembalian dan seluruh pengeluaran tercatat.</p>
+        <p class="page-sub">Laba bersih dihitung dari pembayaran yang sudah Lunas dikurangi pengembalian dana dan semua pengeluaran tercatat.</p>
     </div>
     <div class="header-actions">
         <a href="{{ route('pemilik.billings.spp.preview') }}" class="btn btn-primary">+ Terbitkan SPP</a>
-        <a href="{{ route('pemilik.reports.csv', request()->query()) }}" class="btn btn-navy">Export CSV</a>
+        <a href="{{ route('pemilik.reports.csv', request()->query()) }}" class="btn btn-navy">Unduh CSV</a>
         <a href="{{ route('pemilik.reports.pdf', request()->query()) }}" target="_blank" rel="noopener" class="btn btn-outline">Cetak / Simpan PDF</a>
     </div>
 </div>
@@ -17,9 +17,9 @@
 <div style="margin-bottom: 20px;">
     <div class="tab-strip">
         <a href="{{ route('pemilik.reports.index') }}" class="active">Laporan Kas</a>
-        <a href="{{ route('pemilik.billings.index') }}">Tagihan</a>
-        <a href="{{ route('pemilik.billings.spp.preview') }}">SPP Bulanan</a>
-        <a href="{{ route('pemilik.verifikasi') }}">Verifikasi Transfer</a>
+        <a href="{{ route('pemilik.billings.index') }}">Daftar Tagihan</a>
+        <a href="{{ route('pemilik.billings.spp.preview') }}">Terbitkan SPP</a>
+        <a href="{{ route('pemilik.verifikasi') }}">Cek Bukti Bayar</a>
     </div>
 </div>
 

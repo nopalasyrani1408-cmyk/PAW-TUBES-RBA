@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Dashboard · Rumah Belajar Anakku (RBA)')
+@section('title', 'Ringkasan · Rumah Belajar Anakku (RBA)')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Dashboard · {{ now()->translatedFormat('F Y') }}</h1>
+        <h1 class="page-title">Ringkasan · {{ now()->translatedFormat('F Y') }}</h1>
         <p class="page-sub">Prioritaskan pengajuan kelas, bukti transfer, minat kelas, dan arus kas bersih bulan berjalan (WIB).</p>
     </div>
     <div class="header-actions">

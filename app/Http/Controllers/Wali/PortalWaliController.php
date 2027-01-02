@@ -778,7 +778,7 @@ class PortalWaliController extends Controller
 
         if ($billing->payment_process_status === 'bukti_sedang_diperiksa') {
             return redirect()->route('wali.tagihan.show', $billing)
-                ->with('error', 'Bukti transfer sedang diperiksa. Pergantian metode pembayaran dikunci sementara.');
+                ->with('error', 'Bukti transfer Anda sedang dicek admin, jadi metode bayar tidak bisa diubah dulu.');
         }
 
         $attempt = $this->midtransService->getOrCreateActiveQris($billing);
@@ -828,13 +828,13 @@ class PortalWaliController extends Controller
 
         if ($active) {
             return redirect()->route('wali.tagihan.qris', $billing)
-                ->with('success', 'Kode QR sebelumnya masih aktif dan digunakan kembali.');
+                ->with('success', 'Kode QRIS sebelumnya masih berlaku dan bisa langsung dipindai.');
         }
 
         $this->midtransService->getOrCreateActiveQris($billing);
 
         return redirect()->route('wali.tagihan.qris', $billing)
-            ->with('success', 'Kode QRIS Midtrans baru telah dibuat.');
+            ->with('success', 'Kode QRIS baru sudah dibuat.');
     }
 
     public function simulateQrisSettlement(Billing $billing)
@@ -906,7 +906,7 @@ class PortalWaliController extends Controller
         }
 
         if ($billing->payment_process_status === 'bukti_sedang_diperiksa') {
-            return back()->with('error', 'Bukti sedang diperiksa. Anda tidak perlu membayar atau mengunggah ulang.');
+            return back()->with('error', 'Bukti sedang dicek admin. Anda tidak perlu membayar atau mengunggah ulang.');
         }
 
         $validated = $request->validate([
@@ -978,7 +978,7 @@ class PortalWaliController extends Controller
         );
 
         return redirect()->route('wali.tagihan.show', $billing)
-            ->with('success', 'Bukti sedang diperiksa. Anda tidak perlu membayar lagi.');
+            ->with('success', 'Bukti transfer terkirim dan sedang dicek admin. Anda tidak perlu membayar lagi.');
     }
 
     public function cancelRegistration(Request $request, Billing $billing)

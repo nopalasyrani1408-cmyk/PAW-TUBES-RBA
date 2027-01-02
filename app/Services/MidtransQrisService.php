@@ -193,15 +193,15 @@ class MidtransQrisService
         $billing = $attempt->billing()->with(['student.wali', 'program'])->firstOrFail();
 
         if ($billing->isLunas() || $attempt->status === 'settlement') {
-            return ['status' => 'settlement', 'message' => 'Pembayaran QRIS Midtrans telah terkonfirmasi Lunas.'];
+            return ['status' => 'settlement', 'message' => 'Pembayaran QRIS sudah diterima dan Lunas.'];
         }
 
         if ($attempt->status === 'needs_review') {
-            return ['status' => 'needs_review', 'message' => 'Transaksi sedang ditinjau Pemilik karena selisih nominal atau kondisi khusus.'];
+            return ['status' => 'needs_review', 'message' => 'Pembayaran sedang dicek ulang oleh admin RBA.'];
         }
 
         if ($attempt->status === 'failed') {
-            return ['status' => 'failed', 'message' => $attempt->failure_reason ?: 'Pembuatan QRIS gagal. Silakan coba lagi atau pilih Transfer Bank.'];
+            return ['status' => 'failed', 'message' => $attempt->failure_reason ?: 'Kode QRIS belum bisa dibuat. Coba lagi atau pilih Transfer Bank.'];
         }
 
         if ($this->isLiveConfigured()) {
@@ -222,12 +222,12 @@ class MidtransQrisService
                     }
                 }
             } catch (\Throwable) {
-                return ['status' => 'pending', 'message' => 'Status Midtrans belum dapat dijangkau. Coba periksa lagi beberapa saat.'];
+                return ['status' => 'pending', 'message' => 'Koneksi ke layanan QRIS sedang terganggu. Coba lagi beberapa saat lagi.'];
             }
         }
 
         if ($attempt->status === 'uncertain') {
-            return ['status' => 'uncertain', 'message' => 'Status transaksi belum pasti. Coba periksa ulang sebelum membuat QR baru.'];
+            return ['status' => 'uncertain', 'message' => 'Kami masih mengecek status pembayaran Anda. Klik Cek Status lagi beberapa saat lagi.'];
         }
 
         if ($attempt->expires_at && $attempt->expires_at->isPast()) {
@@ -235,10 +235,10 @@ class MidtransQrisService
             if (!$billing->isLunas() && !$billing->isCancelled() && $billing->payment_process_status === 'menunggu_pembayaran') {
                 $billing->update(['payment_process_status' => 'belum_bayar']);
             }
-            return ['status' => 'expired', 'message' => 'Kode QR telah berakhir tanpa dana masuk. Anda dapat membuat QR baru atau memilih Transfer Bank.'];
+            return ['status' => 'expired', 'message' => 'Kode QRIS sudah habis waktunya. Anda bisa buat kode baru atau bayar lewat Transfer Bank.'];
         }
 
-        return ['status' => 'pending', 'message' => 'Menunggu pembayaran QRIS Midtrans. Tidak perlu mengunggah bukti.'];
+        return ['status' => 'pending', 'message' => 'Menunggu pembayaran QRIS. Tidak perlu mengunggah bukti.'];
     }
 
     public function verifySignature(array $payload): bool
@@ -293,13 +293,13 @@ class MidtransQrisService
             if ($grossAmount !== (int) $billing->total_bayar) {
                 $attempt->update(['status' => 'needs_review', 'is_late_or_duplicate' => true]);
                 $this->flagForOwnerReview($billing, $attempt, "Selisih nominal QRIS: diterima Rp {$grossAmount}, tagihan Rp {$billing->total_bayar}.");
-                return ['status' => 'needs_review', 'message' => 'Nominal tidak cocok. Kasus ditahan untuk pemeriksaan Pemilik.'];
+                return ['status' => 'needs_review', 'message' => 'Nominal pembayaran tidak sesuai. Admin RBA akan segera mengeceknya.'];
             }
 
             if ($billing->isCancelled() || ($billing->enrollment && in_array($billing->enrollment->status, ['dibatalkan', 'kedaluwarsa'], true))) {
                 $attempt->update(['status' => 'needs_review', 'is_late_or_duplicate' => true]);
                 $this->flagForOwnerReview($billing, $attempt, 'Dana QRIS masuk setelah reservasi dilepas atau pendaftaran dibatalkan.');
-                return ['status' => 'needs_review', 'message' => 'Dana masuk setelah reservasi dilepas. Pemilik akan meninjau kasus ini.'];
+                return ['status' => 'needs_review', 'message' => 'Pembayaran diterima setelah pendaftaran dibatalkan. Admin RBA akan segera mengeceknya.'];
             }
 
             $settled = $this->settlementService->settle(
@@ -312,10 +312,10 @@ class MidtransQrisService
             );
 
             if (!$settled->isLunas()) {
-                return ['status' => 'needs_review', 'message' => 'Dana masuk melewati batas reservasi atau kapasitas penuh. Pemilik akan meninjau kasus ini.'];
+                return ['status' => 'needs_review', 'message' => 'Pembayaran diterima melewati batas waktu atau kelas sudah penuh. Admin RBA akan segera menghubungi Anda.'];
             }
 
-            return ['status' => 'settlement', 'message' => 'Pembayaran QRIS Midtrans berhasil dan kuitansi telah diterbitkan.'];
+            return ['status' => 'settlement', 'message' => 'Pembayaran QRIS berhasil dan kuitansi sudah siap diunduh!'];
         }
 
         if (in_array($txStatus, ['expire', 'cancel', 'deny', 'failure'], true)) {

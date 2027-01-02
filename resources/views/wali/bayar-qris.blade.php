@@ -18,8 +18,8 @@
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
-            <h1 class="card-title" style="font-size: 20px;">Pindai QRIS Midtrans</h1>
-            <span class="code-chip">Order ID: {{ $attempt->order_id }}</span>
+            <h1 class="card-title" style="font-size: 20px;">Bayar dengan QRIS</h1>
+            <span class="code-chip">Kode Bayar: {{ $attempt->order_id }}</span>
         </div>
 
         <div class="grid-2" style="margin-bottom: 16px;">
@@ -30,7 +30,7 @@
                 </div>
             </div>
             <div style="background: var(--rba-status-warning-bg); border: 1px solid #FCD34D; border-radius: 10px; padding: 12px 14px;">
-                <div style="font-size: 12px; color: var(--rba-status-warning);">Batas Reservasi Kursi</div>
+                <div style="font-size: 12px; color: var(--rba-status-warning);">Batas Waktu Bayar</div>
                 <div class="tabular" style="font-size: 15px; font-weight: 800; color: var(--rba-status-warning); margin-top: 2px;">
                     {{ $billing->enrollment?->reserved_until ? $billing->enrollment->reserved_until->translatedFormat('d M Y · H.i') . ' WIB' : ($billing->jatuh_tempo ? $billing->jatuh_tempo->translatedFormat('d M Y') : '-') }}
                 </div>
@@ -39,13 +39,13 @@
 
         @if(in_array($attempt->status, ['failed', 'uncertain'], true))
             <div class="alert alert-danger" role="alert" style="flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 18px;">
-                <strong>{{ $attempt->status === 'uncertain' ? 'Status Pembayaran QRIS Belum Pasti' : 'Gagal Membuat Kode QRIS Midtrans' }}</strong>
-                <span>{{ $attempt->failure_reason ?: 'Layanan penyedia pembayaran sedang tidak dapat dihubungi. Tidak ada kode QR yang diterbitkan.' }}</span>
+                <strong>{{ $attempt->status === 'uncertain' ? 'Status Pembayaran Sedang Dicek' : 'Kode QRIS Belum Bisa Dibuat' }}</strong>
+                <span>{{ $attempt->failure_reason ?: 'Layanan QRIS sedang mengalami gangguan. Silakan coba lagi sebentar lagi atau bayar lewat Transfer Bank.' }}</span>
             </div>
             <div class="header-actions">
                 <form method="POST" action="{{ route('wali.tagihan.qris.check', $billing) }}">
                     @csrf
-                    <button type="submit" class="btn btn-outline">Periksa Status</button>
+                    <button type="submit" class="btn btn-outline">Cek Status</button>
                 </form>
                 <form method="POST" action="{{ route('wali.tagihan.qris.new', $billing) }}">
                     @csrf
@@ -64,7 +64,7 @@
             </div>
             <div>
                 <span class="badge {{ $attempt->status === 'expired' ? 'badge-ditolak' : 'badge-belum_lunas' }}" style="margin-bottom: 8px;">
-                    {{ $attempt->status === 'expired' ? 'Kode QR Kedaluwarsa' : ($isSandboxMode ? 'Mode Simulasi Lokal (Menunggu Bayar)' : 'Menunggu Pembayaran (Pending)') }}
+                    {{ $attempt->status === 'expired' ? 'Kode QR Kedaluwarsa' : ($isSandboxMode ? 'Mode Uji (Menunggu Pembayaran)' : 'Menunggu Pembayaran') }}
                 </span>
                 <div class="tabular text-navy" style="font-size: 26px; font-weight: 800; margin-bottom: 10px;">
                     Rp {{ number_format($billing->total_bayar, 0, ',', '.') }}
@@ -80,7 +80,7 @@
         <div class="header-actions">
             <form method="POST" action="{{ route('wali.tagihan.qris.check', $billing) }}">
                 @csrf
-                <button type="submit" class="btn btn-amber">Periksa Status Pembayaran</button>
+                <button type="submit" class="btn btn-amber">Cek Status Pembayaran</button>
             </form>
 
             @if($attempt->status === 'expired' || ($attempt->expires_at && $attempt->expires_at->isPast()))

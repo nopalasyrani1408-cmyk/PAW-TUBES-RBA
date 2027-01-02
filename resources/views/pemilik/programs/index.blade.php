@@ -8,7 +8,7 @@
         <p class="page-sub">Sumber tunggal tarif dan ketentuan layanan untuk halaman utama website, formulir pengajuan, dan tagihan. Biaya pendaftaran awal Rp 0.</p>
     </div>
     <div class="tab-strip">
-        <a href="{{ route('pemilik.programs.index') }}" class="active">Program</a>
+        <a href="{{ route('pemilik.programs.index') }}" class="active">Program Belajar</a>
         <a href="{{ route('pemilik.classes.index') }}">Kelas &amp; Jadwal</a>
         <a href="{{ route('pemilik.resources.index') }}">Tentor &amp; Materi</a>
     </div>

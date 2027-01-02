@@ -76,15 +76,15 @@ class VerifikasiController extends Controller
             $locked = Billing::lockForUpdate()->findOrFail($billing->id);
 
             if ($locked->isLunas()) {
-                return ['ok' => false, 'message' => "Tagihan {$locked->kode_tagihan} sudah berstatus Lunas ({$locked->receipt_number}). Keputusan baru diabaikan agar histori tetap utuh."];
+                return ['ok' => false, 'message' => "Tagihan {$locked->kode_tagihan} sudah Lunas ({$locked->receipt_number}), jadi perubahan ini diabaikan."];
             }
 
             if ($locked->isCancelled()) {
-                return ['ok' => false, 'message' => "Tagihan {$locked->kode_tagihan} sudah dibatalkan dan tidak dapat diproses."];
+                return ['ok' => false, 'message' => "Tagihan {$locked->kode_tagihan} sudah dibatalkan dan tidak bisa diproses lagi."];
             }
 
             if ($submittedVersion !== null && (int) $locked->locked_version !== $submittedVersion) {
-                return ['ok' => false, 'message' => 'Status tagihan sudah berubah di tab atau sesi lain. Muat ulang halaman sebelum memutuskan.'];
+                return ['ok' => false, 'message' => 'Data tagihan baru saja berubah. Muat ulang halaman ini dulu ya.'];
             }
 
             $latestTransfer = $locked->paymentAttempts()
@@ -93,25 +93,25 @@ class VerifikasiController extends Controller
                 ->first();
 
             if ($submittedAttemptId !== null && (!$latestTransfer || (int) $latestTransfer->id !== $submittedAttemptId)) {
-                return ['ok' => false, 'message' => 'Bukti transfer yang dibuka sudah digantikan bukti baru atau telah diputuskan. Muat ulang halaman.'];
+                return ['ok' => false, 'message' => 'Bukti transfer ini sudah diputuskan atau diganti yang baru. Muat ulang halaman.'];
             }
 
             if ($validated['aksi'] === 'terima') {
                 if ($mode === 'manual' && empty($mutationRef)) {
-                    return ['ok' => false, 'message' => 'Referensi mutasi bank wajib diisi untuk pencatatan pelunasan manual tanpa berkas bukti.'];
+                    return ['ok' => false, 'message' => 'Isi nomor transfer atau catatan bank dulu untuk menandai Lunas manual.'];
                 }
                 if ($mode === 'proof' && !$latestTransfer && empty($mutationRef)) {
-                    return ['ok' => false, 'message' => 'Tidak ada berkas bukti menunggu pemeriksaan. Masukkan referensi mutasi bank untuk pencatatan manual.'];
+                    return ['ok' => false, 'message' => 'Belum ada bukti transfer yang menunggu. Isi nomor transfer atau catatan bank untuk menandai Lunas manual.'];
                 }
                 return ['ok' => true, 'billing' => $locked, 'attempt' => $latestTransfer];
             }
 
             // Rejecting proof requires an explicit reason and must not target non-pending proofs.
             if (!$catatan) {
-                return ['ok' => false, 'message' => 'Alasan penolakan bukti wajib diisi (misalnya bukti buram atau nominal selisih).'];
+                return ['ok' => false, 'message' => 'Tuliskan alasan kenapa bukti ditolak (misalnya foto buram atau nominal berbeda).'];
             }
             if (!$latestTransfer && $locked->payment_process_status !== 'bukti_sedang_diperiksa') {
-                return ['ok' => false, 'message' => 'Tidak ada bukti transfer aktif yang sedang menunggu untuk ditolak.'];
+                return ['ok' => false, 'message' => 'Tidak ada bukti transfer yang sedang menunggu untuk ditolak.'];
             }
 
             if ($latestTransfer) {
@@ -155,7 +155,7 @@ class VerifikasiController extends Controller
                 );
             }
 
-            return back()->with('error', "Bukti pembayaran {$bill->kode_tagihan} ditolak dengan alasan tercatat dan email pemberitahuan telah dikirim.");
+            return back()->with('error', "Bukti pembayaran {$bill->kode_tagihan} ditolak dan email pemberitahuan sudah dikirim ke wali.");
         }
 
         $settled = $this->settlementService->settle(
@@ -168,10 +168,10 @@ class VerifikasiController extends Controller
         );
 
         if (!$settled->isLunas()) {
-            return back()->with('error', "Tagihan {$settled->kode_tagihan} tidak dapat langsung diaktifkan karena batas reservasi terlewati atau status konflik. Kasus masuk antrean Perlu Pemeriksaan Selisih.");
+            return back()->with('error', "Tagihan {$settled->kode_tagihan} perlu dicek ulang karena melewati batas waktu atau kuota penuh.");
         }
 
-        return back()->with('success', "Tagihan {$settled->kode_tagihan} terkonfirmasi Lunas. Kuitansi {$settled->receipt_number} telah diterbitkan dan dikirim ke email wali.");
+        return back()->with('success', "Pembayaran {$settled->kode_tagihan} sudah Lunas! Kuitansi {$settled->receipt_number} sudah dikirim ke email wali.");
     }
 
     public function viewProof(Billing $billing)

@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Verifikasi Transfer · Rumah Belajar Anakku (RBA)')
+@section('title', 'Cek Bukti Bayar · Rumah Belajar Anakku (RBA)')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Verifikasi Transfer</h1>
-        <p class="page-sub">Cocokkan rekening tujuan, tanggal, nominal, dan referensi mutasi sebelum memilih Konfirmasi Lunas. Penolakan bukti wajib menyertakan alasan.</p>
+        <h1 class="page-title">Cek Bukti Bayar</h1>
+        <p class="page-sub">Periksa bukti transfer dari wali murid sebelum menyetujui pembayaran. Jika ditolak, tuliskan alasannya agar wali tahu apa yang perlu diperbaiki.</p>
     </div>
     <span class="badge badge-info">{{ $billings->count() }} tagihan</span>
 </div>
@@ -13,15 +13,15 @@
 <div style="margin-bottom: 20px;">
     <div class="tab-strip">
         <a href="{{ route('pemilik.reports.index') }}">Laporan Kas</a>
-        <a href="{{ route('pemilik.billings.index') }}">Tagihan</a>
-        <a href="{{ route('pemilik.billings.spp.preview') }}">SPP Bulanan</a>
-        <a href="{{ route('pemilik.verifikasi') }}" class="active">Verifikasi Transfer</a>
+        <a href="{{ route('pemilik.billings.index') }}">Daftar Tagihan</a>
+        <a href="{{ route('pemilik.billings.spp.preview') }}">Terbitkan SPP</a>
+        <a href="{{ route('pemilik.verifikasi') }}" class="active">Cek Bukti Bayar</a>
     </div>
 </div>
 
 @if($reviewAttempts->isNotEmpty())
     <div class="alert alert-danger" role="alert" style="flex-direction: column; align-items: flex-start; gap: 6px;">
-        <strong>{{ $reviewAttempts->count() }} Kasus Transaksi Perlu Pemeriksaan Selisih / Dana Ganda:</strong>
+        <strong>{{ $reviewAttempts->count() }} Pembayaran yang Perlu Dicek Ulang:</strong>
         @foreach($reviewAttempts as $ra)
             <div>
                 <span class="code-chip">{{ $ra->order_id }}</span>
@@ -43,7 +43,7 @@
         <option value="">Semua Proses</option>
         <option value="bukti_sedang_diperiksa" {{ request('process') === 'bukti_sedang_diperiksa' ? 'selected' : '' }}>Bukti Sedang Diperiksa</option>
         <option value="bukti_ditolak" {{ request('process') === 'bukti_ditolak' ? 'selected' : '' }}>Bukti Ditolak</option>
-        <option value="perlu_pemeriksaan_selisih" {{ request('process') === 'perlu_pemeriksaan_selisih' ? 'selected' : '' }}>Perlu Pemeriksaan Selisih</option>
+        <option value="perlu_pemeriksaan_selisih" {{ request('process') === 'perlu_pemeriksaan_selisih' ? 'selected' : '' }}>Perlu Dicek Ulang</option>
     </select>
     <button type="submit" class="btn btn-primary btn-sm">Filter</button>
     <a href="{{ route('pemilik.verifikasi') }}" class="btn btn-outline btn-sm">Reset</a>
@@ -56,9 +56,9 @@
                 <th>Kode Tagihan</th>
                 <th>Siswa &amp; Program</th>
                 <th>Total</th>
-                <th>Bukti Privat</th>
-                <th>Status Bayar &amp; Proses</th>
-                <th>Cocokkan Mutasi &amp; Aksi</th>
+                <th>Bukti Transfer</th>
+                <th>Status Bayar</th>
+                <th>Tindakan</th>
             </tr>
         </thead>
         <tbody>
@@ -75,7 +75,7 @@
                 <td class="tabular" style="font-weight: 800;">Rp {{ number_format($b->total_bayar, 0, ',', '.') }}</td>
                 <td>
                     @if($b->bukti_transfer)
-                        <a href="{{ route('pemilik.bukti.show', $b) }}" target="_blank" class="btn btn-soft btn-sm">Lihat Bukti Privat</a>
+                        <a href="{{ route('pemilik.bukti.show', $b) }}" target="_blank" class="btn btn-soft btn-sm">Lihat Bukti</a>
                     @else
                         <span class="text-muted" style="font-size: 12px;">Belum ada bukti</span>
                     @endif
@@ -99,8 +99,8 @@
                                 @if($pendingAttempt)
                                     <input type="hidden" name="payment_attempt_id" value="{{ $pendingAttempt->id }}">
                                 @endif
-                                <input type="text" name="bank_mutation_ref" placeholder="Ref mutasi bank (mis. TR-BCA-001)" style="height: 34px; font-size: 12px;">
-                                <input type="text" name="catatan" placeholder="Catatan / alasan penolakan (wajib jika tolak)" style="height: 34px; font-size: 12px;">
+                                <input type="text" name="bank_mutation_ref" placeholder="Catatan / nomor transfer (opsional)" style="height: 34px; font-size: 12px;">
+                                <input type="text" name="catatan" placeholder="Alasan jika bukti ditolak" style="height: 34px; font-size: 12px;">
                                 <div style="display: flex; gap: 6px;">
                                     <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm" style="flex: 1;">Konfirmasi Lunas</button>
                                     <button type="submit" name="aksi" value="tolak" class="btn btn-danger-soft btn-sm">Tolak Bukti</button>
@@ -108,14 +108,14 @@
                             </form>
                         @else
                             <details>
-                                <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Catat Mutasi Manual</summary>
+                                <summary class="btn btn-outline btn-sm" style="display: inline-flex;">Tandai Lunas Manual</summary>
                                 <form method="POST" action="{{ route('pemilik.verifikasi.proses', $b) }}" style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 230px;">
                                     @csrf
                                     <input type="hidden" name="mode" value="manual">
                                     <input type="hidden" name="locked_version" value="{{ $b->locked_version ?? 1 }}">
-                                    <input type="text" name="bank_mutation_ref" placeholder="Ref mutasi bank (wajib)" required style="height: 34px; font-size: 12px;">
-                                    <input type="text" name="catatan" placeholder="Catatan verifikasi" style="height: 34px; font-size: 12px;">
-                                    <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm">Konfirmasi Lunas Manual</button>
+                                    <input type="text" name="bank_mutation_ref" placeholder="Nomor transfer / catatan bank (wajib)" required style="height: 34px; font-size: 12px;">
+                                    <input type="text" name="catatan" placeholder="Catatan tambahan" style="height: 34px; font-size: 12px;">
+                                    <button type="submit" name="aksi" value="terima" class="btn btn-success btn-sm">Konfirmasi Lunas</button>
                                 </form>
                             </details>
                         @endif

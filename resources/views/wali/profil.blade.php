@@ -249,7 +249,7 @@
 <div class="card">
     <h2 class="card-title" style="margin-bottom: 4px;">Riwayat Email Notifikasi Akun Anda</h2>
     <p style="font-size: 12px; color: var(--rba-text-muted); margin-bottom: 12px;">
-        Status <strong>Diterima Transport</strong> menandakan email berhasil diserahkan ke layanan pengiriman ({{ strtoupper((string) config('mail.default', 'log')) }}); pengiriman ke kotak masuk bergantung pada filter penyedia email penerima.
+        Status <strong>Terkirim</strong> berarti email sudah dikirim oleh sistem. Status <strong>Mode Uji</strong> berarti notifikasi belum dikirim ke Gmail asli.
     </p>
     @forelse($emailLogs as $log)
         <div style="padding: 10px 14px; background: var(--rba-bg-subtle); border: 1px solid var(--rba-border-default); border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -258,7 +258,7 @@
                 <div style="font-size: 12px; color: var(--rba-text-muted);">{{ $log->created_at->translatedFormat('d M Y · H.i') }} WIB &middot; {{ $log->recipient_email }}</div>
             </div>
             <span class="badge {{ $log->status === 'sent' ? 'badge-lunas' : 'badge-ditolak' }}">
-                {{ $log->status === 'sent' ? (in_array(config('mail.default'), ['log', 'array'], true) ? 'Simulasi Log' : 'Diterima Transport') : 'Gagal' }}
+                {{ $log->status === 'sent' ? (in_array(config('mail.default'), ['log', 'array'], true) ? 'Mode Uji' : 'Terkirim') : 'Gagal' }}
             </span>
         </div>
     @empty

@@ -120,11 +120,11 @@ class Billing extends Model
         }
 
         return match ($this->payment_process_status) {
-            'menunggu_pembayaran' => 'Menunggu pembayaran QRIS Midtrans',
-            'bukti_sedang_diperiksa' => 'Bukti sedang diperiksa. Anda tidak perlu membayar lagi.',
-            'bukti_ditolak' => 'Bukti ditolak: ' . ($this->rejection_reason ?: 'Silakan perbaiki bukti transfer.'),
-            'perlu_pemeriksaan_selisih' => 'Sedang diperiksa Pemilik (selisih nominal / dana terlambat)',
-            'terverifikasi' => $this->payment_method === 'qris_midtrans' ? 'Lunas via QRIS Midtrans' : 'Lunas via Transfer Bank',
+            'menunggu_pembayaran' => 'Menunggu pembayaran QRIS',
+            'bukti_sedang_diperiksa' => 'Bukti bayar sedang dicek admin. Anda tidak perlu membayar ulang.',
+            'bukti_ditolak' => 'Bukti ditolak: ' . ($this->rejection_reason ?: 'Silakan kirim ulang bukti transfer yang jelas.'),
+            'perlu_pemeriksaan_selisih' => 'Pembayaran sedang dicek ulang oleh admin RBA.',
+            'terverifikasi' => $this->payment_method === 'qris_midtrans' ? 'Lunas lewat QRIS' : 'Lunas lewat Transfer Bank',
             default => null,
         };
     }

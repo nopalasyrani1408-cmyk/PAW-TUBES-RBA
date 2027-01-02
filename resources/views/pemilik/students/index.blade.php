@@ -4,12 +4,12 @@
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Data Siswa</h1>
-        <p class="page-sub">Cari keluarga berdasarkan email atau NIS, bantu pendaftaran (masuk antrean persetujuan), undang keluarga baru, atau catat siswa berhenti.</p>
+        <h1 class="page-title">Daftar Siswa</h1>
+        <p class="page-sub">Cari data keluarga, bantu daftarkan siswa baru, undang wali murid, atau atur status berhenti belajar.</p>
     </div>
     <div class="tab-strip">
-        <a href="{{ route('pemilik.students.index') }}" class="active">Data Siswa</a>
-        <a href="{{ route('pemilik.users.index') }}">Akun Pengguna</a>
+        <a href="{{ route('pemilik.students.index') }}" class="active">Daftar Siswa</a>
+        <a href="{{ route('pemilik.users.index') }}">Akun Wali &amp; Admin</a>
     </div>
 </div>
 

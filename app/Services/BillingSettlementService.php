@@ -237,7 +237,7 @@ class BillingSettlementService
             $bill = Billing::lockForUpdate()->with(['enrollment', 'student.wali', 'program'])->findOrFail($billing->id);
 
             if ($bill->isLunas()) {
-                return ['ok' => false, 'message' => 'Tagihan sudah Lunas dan tidak dapat dibatalkan. Gunakan fitur Koreksi / Pengembalian Dana di Laporan Keuangan.'];
+                return ['ok' => false, 'message' => 'Tagihan ini sudah Lunas sehingga tidak bisa dibatalkan. Gunakan menu pengembalian dana di Laporan Kas.'];
             }
 
             if ($bill->isCancelled()) {
@@ -245,11 +245,11 @@ class BillingSettlementService
             }
 
             if ($bill->jenis_tagihan !== 'pendaftaran_awal' && !$isOwner) {
-                return ['ok' => false, 'message' => 'Pembatalan mandiri hanya berlaku untuk tagihan pendaftaran awal.'];
+                return ['ok' => false, 'message' => 'Hanya tagihan pendaftaran awal yang bisa dibatalkan sendiri.'];
             }
 
             if (in_array($bill->payment_process_status, ['bukti_sedang_diperiksa', 'perlu_pemeriksaan_selisih'], true)) {
-                return ['ok' => false, 'message' => 'Pembatalan ditahan karena bukti atau transaksi pembayaran sedang diperiksa.'];
+                return ['ok' => false, 'message' => 'Tagihan belum bisa dibatalkan karena bukti pembayaran sedang dicek admin.'];
             }
 
             $activeQris = $bill->paymentAttempts()
@@ -259,7 +259,7 @@ class BillingSettlementService
                 ->exists();
 
             if ($activeQris) {
-                return ['ok' => false, 'message' => 'Pembayaran QRIS masih berjalan. Klik Periksa Status terlebih dahulu sebelum membatalkan.'];
+                return ['ok' => false, 'message' => 'Pembayaran QRIS masih aktif. Klik Cek Status Pembayaran dulu sebelum membatalkan.'];
             }
 
             $bill->update([
@@ -300,7 +300,7 @@ class BillingSettlementService
             return [
                 'ok' => true,
                 'is_initial' => false,
-                'message' => "Tagihan SPP {$bill->kode_tagihan} diarsipkan sebagai dibatalkan tanpa menghentikan kepesertaan kelas aktif.",
+                'message' => "Tagihan {$bill->kode_tagihan} berhasil dibatalkan. Siswa tetap aktif di kelasnya.",
                 'billing' => $bill->fresh(['student.wali', 'program']),
             ];
         });

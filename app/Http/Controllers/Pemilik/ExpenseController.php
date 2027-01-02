@@ -167,6 +167,6 @@ class ExpenseController extends Controller
             return back()->with('error', 'Pengeluaran ini sudah dibatalkan sebelumnya.');
         }
 
-        return back()->with('success', 'Pengeluaran dibatalkan dan dikeluarkan dari perhitungan laba bersih (tetap tercatat di riwayat aktivitas).');
+        return back()->with('success', 'Pengeluaran berhasil dibatalkan dan tidak lagi dihitung di laba bersih.');
     }
 }

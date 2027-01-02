@@ -33,11 +33,11 @@ class EnrollmentEligibilityService
         ?int $ignoreEnrollmentId = null
     ): array {
         if ($actor->isWali() && (int) $student->user_id !== (int) $actor->id) {
-            return ['ok' => false, 'code' => 'unauthorized', 'message' => 'Akses ditolak. Data anak tidak terhubung dengan akun keluarga Anda.'];
+            return ['ok' => false, 'code' => 'unauthorized', 'message' => 'Data anak ini tidak terhubung dengan akun Anda.'];
         }
 
         if (!RbaPeriod::isValidMonth($periodeBulan)) {
-            return ['ok' => false, 'code' => 'invalid_period', 'message' => 'Format periode belajar tidak valid (gunakan YYYY-MM).'];
+            return ['ok' => false, 'code' => 'invalid_period', 'message' => 'Pilih bulan belajar yang benar terlebih dahulu.'];
         }
 
         $unpaid = $student->activeUnpaidBillings()->oldest('jatuh_tempo')->first();
@@ -420,7 +420,7 @@ class EnrollmentEligibilityService
             'ok' => true,
             'code' => 'submitted',
             'enrollment' => $enrollment->fresh(['student', 'program', 'studyClass']),
-            'message' => "Pengajuan {$enrollment->kode_pendaftaran} berhasil dikirim. Menunggu persetujuan Pemilik RBA (belum ada tagihan).",
+            'message' => "Pendaftaran {$enrollment->kode_pendaftaran} berhasil dikirim. Tunggu persetujuan Pemilik RBA dulu ya (belum ada tagihan).",
         ];
     }
 
@@ -490,12 +490,12 @@ class EnrollmentEligibilityService
 
             // Home Visit requires an explicit offer accepted by Wali before billing (RBA-17).
             if ($enr->program->butuh_penawaran && $enr->offer_accepted_version === null) {
-                return ['ok' => false, 'message' => 'Program Home Visit wajib melalui Tawarkan Alternatif (tarif & jumlah kunjungan final) dan disetujui Wali terlebih dahulu.'];
+                return ['ok' => false, 'message' => 'Untuk Home Visit, kirim penawaran tarif dan jumlah kunjungan dulu agar disetujui wali.'];
             }
 
             $targetClassId = $overrideClassId ?: $enr->study_class_id;
             if (!$targetClassId) {
-                return ['ok' => false, 'message' => 'Pilih kelas yang tersedia sebelum menyetujui pengajuan.'];
+                return ['ok' => false, 'message' => 'Pilih kelas yang tersedia dulu sebelum menyetujui pendaftaran.'];
             }
 
             $lockedClass = StudyClass::lockForUpdate()->with('sessions')->findOrFail($targetClassId);
@@ -503,13 +503,13 @@ class EnrollmentEligibilityService
             // Prevent silently changing period/class on approve without Wali agreeing via alternative offer (RBA-16).
             if ($overrideClassId && $enr->study_class_id && (int) $overrideClassId !== (int) $enr->study_class_id) {
                 if ($lockedClass->periode_bulan && $enr->periode_bulan && $lockedClass->periode_bulan !== $enr->periode_bulan) {
-                    return ['ok' => false, 'message' => "Kelas {$lockedClass->nama_kelas} berada di periode {$lockedClass->periode_bulan}, berbeda dengan pengajuan ({$enr->periode_bulan}). Gunakan Tawarkan Alternatif agar Wali menyetujui bulan baru."];
+                    return ['ok' => false, 'message' => "Kelas {$lockedClass->nama_kelas} ada di bulan {$lockedClass->periode_bulan}, berbeda dari pilihan wali ({$enr->periode_bulan}). Kirim tawaran alternatif supaya wali setuju dulu."];
                 }
             }
 
             // Re-run FR-11 unpaid check & full class validation inside lock.
             if ($enr->student->hasActiveUnpaidBilling()) {
-                return ['ok' => false, 'message' => "{$enr->student->nama_siswa} masih memiliki tagihan aktif Belum Lunas. Persetujuan ditahan sampai tagihan anak tersebut Lunas."];
+                return ['ok' => false, 'message' => "{$enr->student->nama_siswa} masih punya tagihan Belum Lunas. Tunggu tagihan itu lunas dulu sebelum menyetujui kelas baru."];
             }
 
             $clsErr = $this->validateClassCandidate($enr->student, $enr->program, $lockedClass, $enr->id);
@@ -615,7 +615,7 @@ class EnrollmentEligibilityService
                 'ok' => true,
                 'enrollment' => $enr->fresh(['student.wali', 'program', 'studyClass.sessions']),
                 'billing' => $billing,
-                'message' => "Pengajuan {$enr->kode_pendaftaran} disetujui. 1 kursi ditahan, tagihan {$billing->kode_tagihan} diterbitkan, dan email pemberitahuan Bayar Sekarang telah dikirim ke wali.",
+                'message' => "Pendaftaran {$enr->kode_pendaftaran} disetujui! Kursi siswa disimpan, tagihan {$billing->kode_tagihan} dibuat, dan pemberitahuan bayar sudah dikirim ke wali.",
             ];
             });
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
@@ -627,7 +627,7 @@ class EnrollmentEligibilityService
 
             return [
                 'ok' => false,
-                'message' => 'Tagihan untuk siswa, program, dan periode ini sudah tercatat di sistem. Periksa menu Tagihan sebelum menyetujui ulang.',
+                'message' => 'Tagihan untuk siswa, program, dan bulan ini sudah ada. Silakan cek menu Daftar Tagihan dulu.',
             ];
         }
 
@@ -797,7 +797,7 @@ class EnrollmentEligibilityService
                 actionLabel: 'Tinjau Antrean'
             );
 
-            return ['ok' => true, 'message' => 'Tawaran diterima. Pengajuan dikembalikan ke Pemilik untuk persetujuan final (belum ada tagihan).'];
+            return ['ok' => true, 'message' => 'Tawaran diterima. Menunggu persetujuan akhir Pemilik RBA (belum ada tagihan).'];
         }
 
         $enrollment->update([
@@ -808,7 +808,7 @@ class EnrollmentEligibilityService
         $this->releasePromoAndCredit($enrollment, $wali->id);
         AuditLog::record($wali->id, 'enrollment_alternative_rejected', 'Enrollment', $enrollment->id);
 
-        return ['ok' => true, 'message' => 'Tawaran ditolak dan pengajuan ditutup tanpa tagihan.'];
+        return ['ok' => true, 'message' => 'Tawaran ditolak dan pendaftaran ditutup tanpa tagihan.'];
     }
 
     public function reject(User $owner, Enrollment $enrollment, string $reason): array

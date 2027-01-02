@@ -32,10 +32,10 @@
                     <div class="sidebar-section-label">Utama</div>
                     <a href="{{ route('pemilik.dashboard') }}" class="nav-link {{ request()->routeIs('pemilik.dashboard') ? 'active' : '' }}">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-                        <span>Dashboard</span>
+                        <span>Ringkasan</span>
                     </a>
 
-                    <div class="sidebar-section-label">Akademik</div>
+                    <div class="sidebar-section-label">Kegiatan Belajar</div>
                     <a href="{{ route('pemilik.students.index') }}" class="nav-link {{ request()->routeIs('pemilik.students.*', 'pemilik.users.*') ? 'active' : '' }}">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         <span>Siswa</span>
@@ -52,7 +52,7 @@
                         @endif
                     </a>
 
-                    <div class="sidebar-section-label">Administrasi</div>
+                    <div class="sidebar-section-label">Keuangan &amp; Akun</div>
                     <a href="{{ route('pemilik.reports.index') }}" class="nav-link {{ request()->routeIs('pemilik.billings.*', 'pemilik.verifikasi*', 'pemilik.reports.*', 'pemilik.expenses.*', 'pemilik.corrections.*') ? 'active' : '' }}">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                         <span>Keuangan</span>
@@ -80,25 +80,25 @@
                     </a>
                     <a href="{{ route('wali.jadwal') }}" class="nav-link {{ request()->routeIs('wali.jadwal*') ? 'active' : '' }}">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                        <span>Jadwal</span>
+                        <span>Jadwal Belajar</span>
                     </a>
                     <a href="{{ route('wali.tagihan') }}" class="nav-link {{ request()->routeIs('wali.tagihan*') ? 'active' : '' }}">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                        <span>Tagihan</span>
+                        <span>Tagihan &amp; Bayar</span>
                         @if(($navBadges['tagihan'] ?? 0) > 0)
                             <span class="nav-badge">{{ $navBadges['tagihan'] }}</span>
                         @endif
                     </a>
                     <a href="{{ route('wali.profil') }}" class="nav-link {{ request()->routeIs('wali.profil*') ? 'active' : '' }}">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span>Profil</span>
+                        <span>Profil &amp; Anak</span>
                     </a>
                 @endif
             @endauth
 
             <a href="{{ route('beranda') }}" class="nav-link">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                <span>Lihat Website</span>
+                <span>Halaman Utama</span>
             </a>
         </nav>
 

@@ -1,15 +1,15 @@
 @extends('layouts.app')
-@section('title', 'Akun Pengguna · Rumah Belajar Anakku (RBA)')
+@section('title', 'Akun Wali & Admin · Rumah Belajar Anakku (RBA)')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Akun Pengguna</h1>
-        <p class="page-sub">Sistem menggunakan dua peran resmi: Pemilik (termasuk pengelola keuangan dengan akun pribadi) dan Wali Murid.</p>
+        <h1 class="page-title">Akun Wali &amp; Admin</h1>
+        <p class="page-sub">Kelola akun yang bisa masuk ke aplikasi: Pemilik (admin pengelola) dan Wali Murid.</p>
     </div>
     <div class="tab-strip">
-        <a href="{{ route('pemilik.students.index') }}">Data Siswa</a>
-        <a href="{{ route('pemilik.users.index') }}" class="active">Akun Pengguna</a>
+        <a href="{{ route('pemilik.students.index') }}">Daftar Siswa</a>
+        <a href="{{ route('pemilik.users.index') }}" class="active">Akun Wali &amp; Admin</a>
     </div>
 </div>
 

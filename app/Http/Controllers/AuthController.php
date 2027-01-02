@@ -333,7 +333,7 @@ class AuthController extends Controller
         }
 
         return redirect()->route('activation.notice')
-            ->with('success', 'Akun berhasil dibuat. Kami telah mengirim tautan aktivasi sekali pakai ke email Anda.');
+            ->with('success', 'Akun berhasil dibuat! Cek email Anda untuk mengaktifkan akun.');
     }
 
     public function activationNotice(Request $request)
@@ -587,7 +587,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('beranda')->with('success', 'Anda telah keluar dari sistem.');
+        return redirect()->route('beranda')->with('success', 'Anda sudah keluar dari akun.');
     }
 
     private function promoteDraftEnrollments(User $user): void
@@ -638,7 +638,7 @@ class AuthController extends Controller
             $resp = redirect()->route('wali.daftar');
             return $flashSuccess
                 ? $resp->with('success', $flashSuccess)
-                : $resp->with('success', 'Langkah 1: Tambahkan profil anak pertama Anda untuk mulai memilih jadwal kelas.');
+                : $resp->with('success', 'Selamat datang! Tambahkan data anak Anda dulu untuk mulai memilih kelas.');
         }
 
         $resp = redirect()->route('wali.dashboard');

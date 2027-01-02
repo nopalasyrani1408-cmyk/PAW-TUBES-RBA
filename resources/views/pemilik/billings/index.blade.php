@@ -16,9 +16,9 @@
 <div style="margin-bottom: 20px;">
     <div class="tab-strip">
         <a href="{{ route('pemilik.reports.index') }}">Laporan Kas</a>
-        <a href="{{ route('pemilik.billings.index') }}" class="active">Tagihan</a>
-        <a href="{{ route('pemilik.billings.spp.preview') }}">SPP Bulanan</a>
-        <a href="{{ route('pemilik.verifikasi') }}">Verifikasi Transfer</a>
+        <a href="{{ route('pemilik.billings.index') }}" class="active">Daftar Tagihan</a>
+        <a href="{{ route('pemilik.billings.spp.preview') }}">Terbitkan SPP</a>
+        <a href="{{ route('pemilik.verifikasi') }}">Cek Bukti Bayar</a>
     </div>
 </div>
 

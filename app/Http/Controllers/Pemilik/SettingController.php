@@ -113,7 +113,7 @@ class SettingController extends Controller
         $retried = $this->emailService->retry($emailLog, $updatedEmail);
 
         if ($retried->status === 'sent') {
-            return back()->with('success', "Email ke {$retried->recipient_email} berhasil dikirim ulang tanpa menggandakan tagihan.");
+            return back()->with('success', "Email ke {$retried->recipient_email} berhasil dikirim ulang.");
         }
 
         return back()->with('error', "Pengiriman ulang ke {$retried->recipient_email} gagal: {$retried->error_message}");

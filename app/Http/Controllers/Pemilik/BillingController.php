@@ -267,7 +267,7 @@ class BillingController extends Controller
         $asOf = $request->filled('tanggal_uji') ? Carbon::parse($request->input('tanggal_uji'), RbaPeriod::TIMEZONE) : null;
         $count = $this->sppService->sendH5Reminders($asOf);
 
-        return back()->with('success', "Pemeriksaan pengingat H-5 selesai: {$count} email pengingat dikirim (tagihan Lunas, dibatalkan, atau sedang diperiksa dilewati otomatis).");
+        return back()->with('success', "Pengingat SPP selesai dicek: {$count} email dikirim (tagihan yang sudah Lunas, batal, atau sedang dicek dilewati).");
     }
 
     // Delegates to the exact same unified cancellation service used by Wali portal (RBA-06).

@@ -8,7 +8,7 @@
         <p class="page-sub">Kelola daftar resmi tentor agar pengecekan bentrok jadwal akurat, serta unggah materi atau lembar latihan untuk siswa aktif Lunas.</p>
     </div>
     <div class="tab-strip">
-        <a href="{{ route('pemilik.programs.index') }}">Program</a>
+        <a href="{{ route('pemilik.programs.index') }}">Program Belajar</a>
         <a href="{{ route('pemilik.classes.index') }}">Kelas &amp; Jadwal</a>
         <a href="{{ route('pemilik.resources.index') }}" class="active">Tentor &amp; Materi</a>
     </div>

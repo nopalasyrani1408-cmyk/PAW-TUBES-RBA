@@ -77,14 +77,14 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
                     <span class="badge badge-lunas">Kelas Disetujui Pemilik</span>
                     @if($bannerEnrollment->reserved_until)
-                        <span class="badge badge-belum_lunas">Batas Reservasi: {{ $bannerEnrollment->reserved_until->translatedFormat('d M Y · H.i') }} WIB</span>
+                        <span class="badge badge-belum_lunas">Batas Bayar: {{ $bannerEnrollment->reserved_until->translatedFormat('d M Y · H.i') }} WIB</span>
                     @endif
                 </div>
                 <h1 class="page-title" style="font-size: 22px;">
                     {{ $bannerEnrollment->studyClass->nama_kelas ?? $bannerEnrollment->program->nama_program }} untuk {{ $selectedStudent->nama_siswa }} Siap Dibayar (Rp {{ number_format($approvedBill->total_bayar, 0, ',', '.') }})
                 </h1>
                 <p class="page-sub" style="color: var(--rba-text-primary); margin-top: 6px;">
-                    Pengajuan program baru untuk {{ $selectedStudent->nama_siswa }} terkunci sementara sampai tagihan ini Lunas. Saudara dalam akun yang sama tetap bisa mendaftar.
+                    Lunasi tagihan ini dulu sebelum mendaftarkan {{ $selectedStudent->nama_siswa }} ke program lain. Kakak atau adiknya tetap bisa mendaftar seperti biasa.
                 </p>
             @elseif($latestEnrollment && $latestEnrollment->status === 'menunggu_respons_wali')
                 <span class="badge badge-info" style="margin-bottom: 10px;">Tawaran Jadwal / Tarif Alternatif</span>
@@ -102,7 +102,7 @@
                 <span class="badge badge-info" style="margin-bottom: 10px;">Ringkasan {{ $selectedStudent->nama_siswa }}</span>
                 <h1 class="page-title" style="font-size: 22px;">Halo, {{ $selectedStudent->nama_siswa }} ({{ $selectedStudent->jenjang }})</h1>
                 <p class="page-sub" style="color: var(--rba-text-primary); margin-top: 6px;">
-                    Pantau jadwal pertemuan aktual WIB, status pengajuan kelas, dan tagihan SPP dalam satu halaman.
+                    Lihat jadwal belajar, status pendaftaran kelas, dan tagihan SPP anak Anda di sini.
                 </p>
             @endif
         </div>
@@ -324,17 +324,17 @@
                 @endif
                 Total <strong class="tabular">Rp {{ number_format($apBill->total_bayar, 0, ',', '.') }}</strong>.
                 @if($apEnr->reserved_until)
-                    Kursi tersedia untuk {{ $apEnr->student->nama_siswa }} hingga {{ $apEnr->reserved_until->translatedFormat('d F Y') }} pukul {{ $apEnr->reserved_until->format('H.i') }} WIB.
+                    Kursi untuk {{ $apEnr->student->nama_siswa }} kami simpan hingga {{ $apEnr->reserved_until->translatedFormat('d F Y') }} pukul {{ $apEnr->reserved_until->format('H.i') }} WIB.
                 @endif
             </p>
             <div style="background: var(--rba-bg-banner); border: 1px solid var(--rba-border-blue); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--rba-text-heading); margin-bottom: 8px;">
                 <strong>{{ $apBill->kode_tagihan }} · Status: Belum Lunas</strong><br>
-                Salinan pemberitahuan juga telah dikirim ke email {{ auth()->user()->email }}.
+                Info lengkapnya juga sudah dikirim ke email {{ auth()->user()->email }}.
             </div>
             <div class="modal-footer" style="justify-content: space-between;">
                 <form method="POST" action="{{ route('wali.popup.approval.dismiss', $apEnr) }}">
                     @csrf
-                    <button type="submit" class="btn btn-outline">Nanti</button>
+                    <button type="submit" class="btn btn-outline">Bayar Nanti</button>
                 </form>
                 <a href="{{ route('wali.tagihan.qris', $apBill) }}" class="btn btn-amber btn-lg">Bayar Sekarang</a>
             </div>
@@ -346,9 +346,9 @@
         <div class="modal-card wide">
             <div class="modal-header">
                 <div>
-                    <span class="badge badge-belum_lunas" style="margin-bottom: 8px;">Pengingat Tagihan SPP Bulanan</span>
+                    <span class="badge badge-belum_lunas" style="margin-bottom: 8px;">Pengingat SPP Bulanan</span>
                     <h2 id="sppModalTitle" style="font-size: 20px; font-weight: 800; color: var(--rba-text-heading);">Tagihan SPP Aktif Keluarga</h2>
-                    <p style="font-size: 13px; color: var(--rba-text-muted); margin-top: 2px;">Dikelompokkan per anak dan diurutkan dari batas bayar terdekat. Muncul maksimal 1x per hari.</p>
+                    <p style="font-size: 13px; color: var(--rba-text-muted); margin-top: 2px;">Berikut tagihan SPP anak Anda yang paling dekat jatuh tempo. Bisa langsung dibayar sekarang atau nanti.</p>
                 </div>
             </div>
             @foreach($sppPopupGroups as $studentId => $bills)
@@ -374,9 +374,9 @@
                                 @if($sb->payment_process_status === 'bukti_ditolak' && $sb->rejection_reason)
                                     <div style="font-size: 11.5px; color: var(--rba-status-danger); margin-top: 2px;">Alasan ditolak: {{ $sb->rejection_reason }}</div>
                                 @elseif($sb->payment_process_status === 'bukti_sedang_diperiksa')
-                                    <div style="font-size: 11.5px; color: var(--rba-brand-primary); margin-top: 2px;">Bukti sedang diperiksa. Anda tidak perlu membayar lagi.</div>
+                                    <div style="font-size: 11.5px; color: var(--rba-brand-primary); margin-top: 2px;">Bukti bayar sedang dicek admin. Anda tidak perlu membayar ulang.</div>
                                 @elseif($sb->payment_process_status === 'perlu_pemeriksaan_selisih')
-                                    <div style="font-size: 11.5px; color: var(--rba-status-warning); margin-top: 2px;">Transaksi sedang ditinjau Pemilik.</div>
+                                    <div style="font-size: 11.5px; color: var(--rba-status-warning); margin-top: 2px;">Pembayaran sedang dicek oleh admin RBA.</div>
                                 @endif
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
@@ -398,7 +398,7 @@
             <div class="modal-footer">
                 <form method="POST" action="{{ route('wali.popup.spp.dismiss') }}">
                     @csrf
-                    <button type="submit" class="btn btn-outline">Nanti (Tetap di Beranda)</button>
+                    <button type="submit" class="btn btn-outline">Nanti Saja</button>
                 </form>
             </div>
         </div>

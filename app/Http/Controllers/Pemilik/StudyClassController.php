@@ -163,7 +163,7 @@ class StudyClassController extends Controller
 
         $occupied = $class->occupiedSeatsCount();
         if ((int) $validated['kuota_maks'] < $occupied) {
-            return back()->with('error', "Kapasitas tidak boleh lebih kecil dari kursi aktif + reservasi sah ({$occupied} kursi).");
+            return back()->with('error', "Kapasitas kelas tidak boleh lebih kecil dari jumlah siswa yang sudah terdaftar ({$occupied} kursi).");
         }
 
         if ($validated['status_terbit'] === 'dibuka' && !$class->program?->butuh_penawaran && !$class->hasBookableSessions()) {
@@ -484,7 +484,7 @@ class StudyClassController extends Controller
         $result = DB::transaction(function () use ($session) {
             $locked = ClassSession::lockForUpdate()->with('studyClass')->findOrFail($session->id);
             if ($this->isHonorPaidInChain($locked)) {
-                return ['ok' => false, 'message' => 'Honor untuk seri sesi ini sudah tercatat dibayar.'];
+                return ['ok' => false, 'message' => 'Honor untuk pertemuan ini sudah dibayar sebelumnya.'];
             }
             if ((int) $locked->honor_tentor <= 0) {
                 return ['ok' => false, 'message' => 'Nominal honor sesi ini Rp 0.'];
